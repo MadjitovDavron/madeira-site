@@ -9,8 +9,24 @@
   // aloqa
   $('#topCall').href = C.phoneLink; $('#topCall').textContent = C.phone;
   $('#cPhone').href = C.phoneLink; $('#cPhone').textContent = C.phone;
-  $('#cInsta').href = C.instagram; $('#cTg').href = C.telegram;
+  $('#tbPhone').href = C.phoneLink; $('#tbPhone').textContent = C.phone;
+  $('#fPhone').href = C.phoneLink; $('#fPhone').textContent = C.phone;
+  $('#tbHours').textContent = C.hours || ''; $('#fHours').textContent = C.hours || '';
+  $('#fabCall').href = C.phoneLink; $('#fabTg').href = C.telegram;
   $('#year').textContent = new Date().getFullYear();
+  $('#tbSearch').addEventListener('click', () => { $('#katalog').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#codeSearch').focus(), 400); });
+  $('#socials').innerHTML = [['Instagram', C.instagram, '@madeira_doors'], ['Telegram', C.telegram, '@Madeira_doors'], ['YouTube', C.youtube], ['Facebook', C.facebook]]
+    .filter(s => s[1]).map(([n, u, h]) => `<a href="${esc(u)}" target="_blank" rel="noopener"><b>${n}</b>${h ? ' ' + esc(h) : ''}</a>`).join('');
+
+  // raqamlar (faqat aniq ma'lumot)
+  $('#stats').innerHTML = [[MODELS.length, 'model'], [colOrder.length, 'kolleksiya'], [C.colors.length, 'rang'], ['Samarqand', "o'z fabrikamiz"]]
+    .map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+
+  const stockOf = code => (C.stock || {})[code] || 0;
+  const promoOf = code => (C.promos || []).find(p => p.code === code && (!p.until || p.until >= new Date().toISOString().slice(0, 10)));
+  const favSet = () => new Set(S.favs());
+  function favCount() { $('#favN').textContent = S.favs().length; }
+  favCount();
 
   // hero
   $('#heroDoors').innerHTML = ['S001', 'P045', 'H014'].map(c => `<img src="${img(c)}" alt="Madeira ${c}">`).join('');
@@ -26,7 +42,7 @@
 
   // katalog
   let filter = 'all', shown = 36;
-  $('#colFilter').innerHTML = [['all', 'Hammasi']].concat(colOrder.map(k => [k, C.collections[k].name]))
+  $('#colFilter').innerHTML = [['all', 'Hammasi']].concat(colOrder.map(k => [k, C.collections[k].name]), Object.keys(C.stock || {}).length ? [['stock', 'Omborda tayyor']] : [], [['fav', '♡ Sevimlilar']])
     .map(([k, n]) => `<button class="chip" data-k="${k}">${n}</button>`).join('');
   $('#colFilter').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.k); });
   $('#codeSearch').addEventListener('input', () => { shown = 36; renderGrid(); });
@@ -34,24 +50,112 @@
   function setFilter(k) { filter = k; shown = 36; renderGrid(); }
   function list() {
     const q = $('#codeSearch').value.trim().toUpperCase();
-    return MODELS.filter(m => (filter === 'all' || m.col === filter) && (!q || m.code.indexOf(q) >= 0));
+    const fs = favSet();
+    return MODELS.filter(m => (filter === 'all' || m.col === filter || (filter === 'fav' && fs.has(m.code)) || (filter === 'stock' && stockOf(m.code) > 0)) && (!q || m.code.indexOf(q) >= 0));
+  }
+  function cardHtml(m) {
+    const st = stockOf(m.code), pr = promoOf(m.code), fav = favSet().has(m.code);
+    return `<div class="card" data-code="${esc(m.code)}">
+      <img src="${img(m.code)}" alt="Madeira ${esc(m.code)}" loading="lazy">
+      <button class="heart${fav ? ' on' : ''}" type="button" data-fav="${esc(m.code)}" aria-label="Sevimlilarga">${fav ? '♥' : '♡'}</button>
+      <div class="badges">${pr ? `<span class="badge promo">${esc(pr.title)}</span>` : ''}${st ? `<span class="badge stock">Omborda: ${st}</span>` : ''}</div>
+      <div class="lbl"><b>№${esc(m.code)}</b><span>${C.collections[m.col].name}</span></div>
+      <span class="see">Narxni ko'rish</span></div>`;
   }
   function renderGrid() {
     document.querySelectorAll('#colFilter .chip').forEach(b => b.classList.toggle('on', b.dataset.k === filter));
     const l = list();
-    $('#grid').innerHTML = l.slice(0, shown).map(m => `<div class="card" data-code="${esc(m.code)}">
-      <img src="${img(m.code)}" alt="Madeira ${esc(m.code)}" loading="lazy"><span class="pick">Tanlash</span>
-      <div class="lbl"><b>${esc(m.code)}</b><span>${C.collections[m.col].name}</span></div></div>`).join('') || '<p>Bunday kodli model topilmadi.</p>';
+    $('#grid').innerHTML = l.slice(0, shown).map(cardHtml).join('') ||
+      (filter === 'fav' ? '<p>Sevimlilar ro\'yxati bo\'sh. Kartochkadagi ♡ belgisini bosing.</p>' : '<p>Bunday kodli model topilmadi.</p>');
     $('#moreBtn').style.display = l.length > shown ? '' : 'none';
   }
-  $('#grid').addEventListener('click', e => {
+  function onCardClick(e) {
+    const h = e.target.closest('[data-fav]');
+    if (h) { e.stopPropagation(); S.toggleFav(h.dataset.fav); favCount(); renderGrid(); renderPromos(); return; }
     const c = e.target.closest('.card'); if (!c) return;
-    const m = MODELS.find(x => x.code === c.dataset.code);
+    if (e.target.closest('.see')) { openLead(c.dataset.code); return; }
+    openModel(c.dataset.code);
+  }
+  $('#grid').addEventListener('click', onCardClick);
+  $('#favBtn').addEventListener('click', () => { setFilter('fav'); $('#katalog').scrollIntoView({ behavior: 'smooth' }); });
+
+  // aksiyalar
+  function renderPromos() {
+    const ps = (C.promos || []).filter(p => promoOf(p.code) && MODELS.find(m => m.code === p.code));
+    $('#aksiyalar').hidden = $('#navPromo').hidden = !ps.length;
+    $('#promoSub').textContent = ps.length + ' ta aksiya · kartochkani bosing';
+    $('#promoGrid').innerHTML = ps.map(p => cardHtml(MODELS.find(m => m.code === p.code))).join('');
+  }
+  $('#promoGrid').addEventListener('click', onCardClick);
+  renderPromos();
+
+  // model kartochkasi
+  let mdCode = null;
+  function openModel(code) {
+    const m = MODELS.find(x => x.code === code); if (!m) return;
+    mdCode = code;
+    const st = stockOf(code), pr = promoOf(code);
+    $('#mdImg').src = img(code); $('#mdImg').alt = 'Madeira ' + code;
+    $('#mdCol').textContent = C.collections[m.col].name + ' kolleksiyasi';
+    $('#mdCode').textContent = '№' + code;
+    $('#mdStock').textContent = st ? `Omborda tayyor: ${st} dona` : 'Buyurtma asosida tayyorlanadi';
+    $('#mdPromo').textContent = pr ? pr.title + (pr.until ? ` (${pr.until} gacha)` : '') : '';
+    $('#mdPromo').hidden = !pr;
+    $('#mdFav').textContent = favSet().has(code) ? '♥ Sevimlilarda' : '♡ Sevimlilarga';
+    $('#modelDlg').showModal();
+  }
+  function pickModel(code) {
+    const m = MODELS.find(x => x.code === code);
     form.col.value = m.col; fillModels(); form.model.value = m.code;
     if (m.col === 'H' && ['yongoq', 'qora-yongoq', 'olcha'].includes(color)) setColor('oq');
     if (m.col !== 'H' && ['oq', 'kulrang', 'antrasit', 'kok'].includes(color)) setColor('yongoq');
     update(); $('#konfigurator').scrollIntoView({ behavior: 'smooth' });
+  }
+  $('#mdClose').addEventListener('click', () => $('#modelDlg').close());
+  $('#modelDlg').addEventListener('click', e => { if (e.target === $('#modelDlg')) $('#modelDlg').close(); });
+  $('#mdCfg').addEventListener('click', () => { $('#modelDlg').close(); pickModel(mdCode); });
+  $('#mdPrice').addEventListener('click', () => { $('#modelDlg').close(); pickModel(mdCode); openLead(mdCode); });
+  $('#mdFav').addEventListener('click', () => { S.toggleFav(mdCode); favCount(); renderGrid(); renderPromos(); $('#mdFav').textContent = favSet().has(mdCode) ? '♥ Sevimlilarda' : '♡ Sevimlilarga'; });
+
+  // telefon qoldirish (lid)
+  let leadModel = null;
+  function openLead(code, callback) {
+    leadModel = code || null;
+    $('#leadTitle').textContent = callback ? "Qayta qo'ng'iroq" : "Narxni ko'rish" + (code ? ' — №' + code : '');
+    $('#leadText').textContent = callback ? 'Telefon raqamingizni qoldiring — menejerimiz sizga qo\'ng\'iroq qiladi.'
+      : "Narxni ko'rish uchun telefon raqamingizni qoldiring — menejerimiz siz bilan bog'lanadi.";
+    const u = S.me(); const f = $('#leadForm');
+    if (u) { f.phone.value = u.phone; f.name.value = u.name || ''; }
+    $('#leadDlg').showModal();
+  }
+  $('#callBack').addEventListener('click', () => openLead(null, true));
+  $('#gateBtn').addEventListener('click', () => openLead(last && last.p.model));
+  $('#leadForm').addEventListener('submit', e => {
+    if (e.submitter && e.submitter.value === 'cancel') return;
+    const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, '');
+    if (phone.replace(/\D/g, '').length < 9) { e.preventDefault(); alert("Telefon raqamini to'liq kiriting."); return; }
+    S.addLead({ name: f.name.value.trim(), phone, model: leadModel, source: 'sayt' });
+    renderPrice();
+    if (leadModel && last && last.r.priceUsd !== null) $('#price').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else alert("Rahmat! Menejerimiz tez orada qo'ng'iroq qiladi.");
   });
+
+  // bizning ishlar
+  const works = C.portfolio || [];
+  $('#ishlar').hidden = $('#navWorks').hidden = !works.length;
+  $('#works').innerHTML = works.map((w, i) => `<figure data-i="${i}"><img src="${esc(w.img)}" alt="${esc(w.title || '')}" loading="lazy"><figcaption>${esc(w.title || '')}</figcaption></figure>`).join('');
+  $('#works').addEventListener('click', e => { const f = e.target.closest('figure'); if (!f) return; const w = works[+f.dataset.i]; $('#workImg').src = w.img; $('#workCap').textContent = w.title || ''; $('#workDlg').showModal(); });
+  $('#workDlg').addEventListener('click', () => $('#workDlg').close());
+
+  // filiallar
+  $('#shops').innerHTML = (C.showrooms || []).map(s => {
+    const q = s.lat ? `${s.lat},${s.lng}` : `Madeira ${s.city}`;
+    const g = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+    const y = s.lat ? `https://yandex.com/maps/?pt=${s.lng},${s.lat}&z=17&l=map` : 'https://yandex.com/maps/?text=' + encodeURIComponent(q);
+    return `<div class="shop"><h3>${esc(s.name)}</h3><p>${esc(s.city)}${s.address ? ', ' + esc(s.address) : ''}</p>
+      ${s.hours || C.hours ? `<p class="small">${esc(s.hours || C.hours)}</p>` : ''}
+      <p class="shop-links"><a href="${g}" target="_blank" rel="noopener">Google Maps</a> · <a href="${y}" target="_blank" rel="noopener">Yandex Maps</a> · <a href="${C.phoneLink}">${esc(C.phone)}</a></p></div>`;
+  }).join('');
 
   // konfigurator
   const form = $('#cfgForm');
@@ -96,8 +200,15 @@
   function renderPrice() {
     if (!last) return;
     const r = last.r;
+    $('#gateBtn').hidden = true;
     if (r.priceUsd === null) {
-      $('#price').innerHTML = `<div class="sum">Narxni menejer hisoblaydi</div><div class="usd">Prays-list hali saytga kiritilmagan. Buyurtma qoldiring — sizga qo'ng'iroq qilamiz.</div>`;
+      $('#price').innerHTML = `<div class="sum">Narxni menejer hisoblaydi</div><div class="usd">Prays-list hali saytga kiritilmagan. Telefon qoldiring — sizga qo'ng'iroq qilamiz.</div>`;
+      $('#gateBtn').textContent = "Narxni so'rash"; $('#gateBtn').hidden = false;
+      return;
+    }
+    if (C.priceGate && !S.me()) {
+      $('#price').innerHTML = `<div class="sum locked">●●● ●●● so'm</div><div class="usd">Narxni ko'rish uchun telefon raqamingizni qoldiring.</div>`;
+      $('#gateBtn').textContent = "Narxni ko'rish"; $('#gateBtn').hidden = false;
       return;
     }
     const som = rate.rate ? r.priceUsd * rate.rate : null;

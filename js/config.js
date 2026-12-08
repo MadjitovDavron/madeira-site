@@ -6,6 +6,25 @@ window.MADEIRA_CONFIG = {
   phoneLink: 'tel:+998909218333',
   instagram: 'https://www.instagram.com/madeira_doors/',
   telegram: 'https://t.me/Madeira_doors',
+  youtube: null, facebook: null,      // bo'lsa havolasini yozing
+  hours: null,                        // ish vaqti, masalan "Du–Sha 9:00–18:00" (null = ko'rsatilmaydi)
+
+  // Narxni ko'rish uchun mijoz telefon qoldiradi (muhtasham.uz dagi kabi). false = narx darhol ko'rinadi.
+  priceGate: true,
+
+  // Omborda tayyor eshiklar: { 'P045': 5, 'H014': 2 } — kartochkada "Omborda tayyor: 5" chiqadi
+  stock: {},
+
+  // Aksiyalar: [{ code: 'P045', title: '-15% chegirma', until: '2027-01-31' }] — bo'sh bo'lsa bo'lim yashiriladi
+  promos: [],
+
+  // Bizning ishlar (portfolio): [{ img: 'assets/works/1.jpg', title: 'Uy, Samarqand' }] — bo'sh bo'lsa yashiriladi
+  portfolio: [],
+
+  // Filiallar / showroomlar. lat/lng bo'lsa xarita aniq nuqtani ko'rsatadi, bo'lmasa nom bo'yicha qidiradi.
+  showrooms: [
+    { name: 'Fabrika va showroom', city: 'Samarqand', address: null, hours: null, lat: null, lng: null }
+  ],
 
   collections: {
     E: { name: 'Prestij',   note: 'Klassik shpon, oynali va oynasiz modellar' },

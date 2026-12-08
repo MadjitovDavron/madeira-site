@@ -29,3 +29,12 @@ Keyin brauzerda http://localhost:8080 ni oching.
 
 - Buyurtmalar faqat brauzer xotirasida (localStorage) saqlanadi. Mijoz bergan buyurtma menejer kompyuteriga hali bormaydi: mijoz uni Telegram orqali yuboradi yoki qo'ng'iroq qiladi.
 - Keyingi bosqich: server (buyurtmalar bazasi), Telegram bot, 1C bilan almashish — rejada batafsil.
+
+## Qo'shimcha sozlamalar (`js/config.js`)
+
+- `priceGate` — `true` bo'lsa, mijoz narxni telefon qoldirgandan keyin ko'radi. Telefonlar ERP'dagi "Murojaatlar" bo'limiga tushadi.
+- `stock` — omborda tayyor eshiklar, masalan `{ 'P045': 5 }`. Kartochkada "Omborda: 5" yozuvi chiqadi, katalogda "Omborda tayyor" filtri paydo bo'ladi.
+- `promos` — aksiyalar, masalan `[{ code: 'P045', title: '-15%', until: '2027-01-31' }]`. Ro'yxat bo'sh bo'lsa, bo'lim ko'rinmaydi.
+- `portfolio` — "Bizning ishlar" rasmlari (`assets/works/` papkasiga qo'yiladi).
+- `showrooms` — filiallar ro'yxati. Har biriga manzil va xaritadagi koordinatalar (lat/lng) yoziladi.
+- `hours`, `youtube`, `facebook` — ish vaqti va qo'shimcha tarmoqlar.

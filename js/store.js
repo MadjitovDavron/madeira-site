@@ -47,8 +47,32 @@
     return o;
   }
 
-  const fmt = (n, d = 0) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Murojaatlar (lid): "Narxni ko'rish" / "Qayta qo'ng'iroq" orqali qoldirilgan telefonlar
+  const KEY_LEADS = 'madeira.leads', KEY_ME = 'madeira.me', KEY_FAV = 'madeira.fav';
+  function leads() { try { return JSON.parse(localStorage.getItem(KEY_LEADS) || '[]'); } catch (e) { return []; } }
+  function saveLeads(list) { localStorage.setItem(KEY_LEADS, JSON.stringify(list)); }
+  function addLead(l) {
+    const list = leads();
+    l.id = 'L-' + Date.now().toString(36).toUpperCase();
+    l.created = new Date().toISOString();
+    l.done = false;
+    list.unshift(l); saveLeads(list);
+    localStorage.setItem(KEY_ME, JSON.stringify({ phone: l.phone, name: l.name || '' }));
+    return l;
+  }
+  function me() { try { return JSON.parse(localStorage.getItem(KEY_ME) || 'null'); } catch (e) { return null; } }
+
+  // Sevimlilar
+  function favs() { try { return JSON.parse(localStorage.getItem(KEY_FAV) || '[]'); } catch (e) { return []; } }
+  function toggleFav(code) {
+    const f = favs(), i = f.indexOf(code);
+    if (i >= 0) f.splice(i, 1); else f.push(code);
+    localStorage.setItem(KEY_FAV, JSON.stringify(f));
+    return i < 0;
+  }
+
+  const fmt =(n, d = 0) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  window.MadeiraStore = { prices, savePrices, usdRate, orders, saveOrders, addOrder, fmt, esc };
+  window.MadeiraStore = { prices, savePrices, usdRate, orders, saveOrders, addOrder, leads, saveLeads, addLead, me, favs, toggleFav, fmt, esc };
 })();

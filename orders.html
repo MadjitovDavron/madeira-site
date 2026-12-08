@@ -15,6 +15,7 @@
     <nav>
       <a href="#" data-tab="board" class="tab">Sex bosqichlari</a>
       <a href="#" data-tab="list" class="tab">Buyurtmalar ro'yxati</a>
+      <a href="#" data-tab="leads" class="tab">Murojaatlar <span id="leadsN"></span></a>
       <a href="#" data-tab="settings" class="tab">Narxlar</a>
       <a href="index.html">Saytga qaytish</a>
     </nav>
@@ -31,6 +32,11 @@
   <section data-pane="list" hidden>
     <div class="list-tools"><input type="search" id="q" placeholder="Raqam, ism yoki telefon"></div>
     <table class="tbl" id="tbl"></table>
+  </section>
+
+  <section data-pane="leads" hidden>
+    <p class="small">"Narxni ko'rish" va "Qayta qo'ng'iroq" tugmalari orqali telefon qoldirgan mijozlar. Qo'ng'iroq qilgach, "Bog'lanildi" ni belgilang.</p>
+    <table class="tbl" id="leadsTbl"></table>
   </section>
 
   <section data-pane="settings" hidden>

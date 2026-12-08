@@ -8,16 +8,26 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="topbar">
+  <div class="wrap topbar-in">
+    <span id="tbHours"></span>
+    <a id="tbPhone" href="#"></a>
+    <button class="tb-search" id="tbSearch" type="button" aria-label="Model qidirish">⌕ Qidirish</button>
+  </div>
+</div>
 <header class="top">
   <div class="wrap top-in">
     <a href="#" class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span></a>
     <nav>
+      <a href="#aksiyalar" id="navPromo" hidden>Aksiyalar</a>
       <a href="#katalog">Katalog</a>
       <a href="#konfigurator">O'lcham va chizma</a>
-      <a href="#jarayon">Qanday ishlaymiz</a>
+      <a href="#ishlar" id="navWorks" hidden>Bizning ishlar</a>
+      <a href="#filiallar">Showroom</a>
       <a href="#aloqa">Aloqa</a>
       <a href="orders.html" class="nav-erp">Buyurtmalar (ERP)</a>
     </nav>
+    <button class="fav-btn" id="favBtn" type="button" title="Sevimlilar">♡ <span id="favN">0</span></button>
     <a class="btn btn-gold top-call" id="topCall" href="#">Qo'ng'iroq</a>
   </div>
 </header>
@@ -35,6 +45,14 @@
     </div>
     <div class="hero-doors" id="heroDoors"></div>
   </div>
+</section>
+
+<section class="stats"><div class="wrap stats-in" id="stats"></div></section>
+
+<section class="wrap section" id="aksiyalar" hidden>
+  <h2>Aksiyalar</h2>
+  <p class="sub" id="promoSub"></p>
+  <div class="grid" id="promoGrid"></div>
 </section>
 
 <section class="wrap section" id="kolleksiyalar">
@@ -111,6 +129,7 @@
       <div class="warn" id="warn"></div>
       <table class="spec" id="spec"></table>
       <div class="price" id="price"></div>
+      <button class="btn btn-line wide gate-btn" id="gateBtn" type="button" hidden>Narxni ko'rish</button>
       <button class="btn btn-gold wide" id="toOrder">Buyurtma berish</button>
     </div>
   </div>
@@ -142,6 +161,45 @@
   </div>
 </dialog>
 
+<dialog id="modelDlg" class="model-dlg">
+  <div class="md">
+    <div class="md-img"><img id="mdImg" alt=""></div>
+    <div class="md-info">
+      <button class="md-x" id="mdClose" type="button" aria-label="Yopish">×</button>
+      <p class="eyebrow" id="mdCol"></p>
+      <h3 id="mdCode"></h3>
+      <p id="mdStock" class="stock"></p>
+      <p id="mdPromo" class="promo-tag"></p>
+      <p class="small">Rang, oyna va o'lchamni konfiguratorda tanlaysiz. Aniq o'lchamni usta zamerda tasdiqlaydi.</p>
+      <div class="md-btns">
+        <button class="btn btn-gold" id="mdCfg" type="button">O'lcham va chizma</button>
+        <button class="btn btn-line" id="mdPrice" type="button">Narxni ko'rish</button>
+        <button class="btn btn-line" id="mdFav" type="button">♡ Sevimlilarga</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="leadDlg">
+  <form method="dialog" id="leadForm" class="order-form">
+    <h3 id="leadTitle">Narxni ko'rish</h3>
+    <p class="small" id="leadText">Narxni ko'rish uchun telefon raqamingizni qoldiring — menejerimiz siz bilan bog'lanadi.</p>
+    <label>Ismingiz <input name="name" maxlength="80"></label>
+    <label>Telefon <input name="phone" type="tel" required placeholder="+998 90 123 45 67" maxlength="20"></label>
+    <div class="dlg-btns">
+      <button value="cancel" class="btn btn-line" formnovalidate>Yopish</button>
+      <button value="ok" class="btn btn-gold">Yuborish</button>
+    </div>
+  </form>
+</dialog>
+
+<section class="wrap section" id="ishlar" hidden>
+  <h2>Bizning ishlar</h2>
+  <p class="sub">O'rnatilgan eshiklar va mebellar. Kattalashtirish uchun bosing.</p>
+  <div class="works" id="works"></div>
+</section>
+<dialog id="workDlg" class="work-dlg"><img id="workImg" alt=""><p id="workCap"></p></dialog>
+
 <section class="section alt" id="jarayon">
   <div class="wrap">
     <h2>Qanday ishlaymiz</h2>
@@ -149,22 +207,42 @@
   </div>
 </section>
 
-<section class="wrap section" id="aloqa">
-  <h2>Aloqa</h2>
-  <div class="contact">
-    <div>
-      <p class="big"><a id="cPhone" href="#"></a></p>
-      <p>Samarqand · eshik va mebel fabrikasi</p>
-      <p><a id="cInsta" target="_blank" rel="noopener">Instagram: @madeira_doors</a><br><a id="cTg" target="_blank" rel="noopener">Telegram: @Madeira_doors</a></p>
-    </div>
-    <div class="contact-note">
-      <h3>Oshxona va boshqa mebellar</h3>
-      <p>Fabrikamiz oshxona mebellari va buyurtma asosida boshqa mebellarni ham ishlab chiqaradi. O'lcham va loyihani telefon orqali kelishamiz.</p>
+<section class="wrap section" id="filiallar">
+  <h2>Showroom va filiallar</h2>
+  <div class="shops" id="shops"></div>
+</section>
+
+<section class="section alt" id="aloqa">
+  <div class="wrap">
+    <h2>Aloqa</h2>
+    <div class="contact">
+      <div>
+        <p class="big"><a id="cPhone" href="#"></a></p>
+        <p>Samarqand · eshik va mebel fabrikasi</p>
+        <div class="socials" id="socials"></div>
+        <button class="btn btn-gold" id="callBack" type="button">Qayta qo'ng'iroq qiling</button>
+      </div>
+      <div class="contact-note">
+        <h3>Oshxona va boshqa mebellar</h3>
+        <p>Fabrikamiz oshxona mebellari va buyurtma asosida boshqa mebellarni ham ishlab chiqaradi. O'lcham va loyihani telefon orqali kelishamiz.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<footer class="foot"><div class="wrap">© <span id="year"></span> MADEIRA · Samarqand</div></footer>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><span class="logo-word">MADEIRA</span><p>Samarqand · eshik va mebel fabrikasi</p></div>
+    <div><b>Aloqa</b><p><a id="fPhone" href="#"></a><br><span id="fHours"></span></p></div>
+    <div><b>Bo'limlar</b><p><a href="#katalog">Eshiklar katalogi</a><br><a href="#konfigurator">O'lcham va chizma</a><br><a href="#filiallar">Showroom</a></p></div>
+  </div>
+  <div class="wrap foot-copy">© <span id="year"></span> MADEIRA · Barcha huquqlar himoyalangan</div>
+</footer>
+
+<div class="fab">
+  <a id="fabTg" target="_blank" rel="noopener" aria-label="Telegram">✈</a>
+  <a id="fabCall" aria-label="Qo'ng'iroq">☎</a>
+</div>
 
 <div id="printArea" class="print-only"></div>
 

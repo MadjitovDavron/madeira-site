@@ -38,6 +38,20 @@
       rows.map(o => { const it = o.items[0]; return `<tr data-no="${esc(o.no)}"><td>${esc(o.no)}</td><td>${new Date(o.created).toLocaleDateString('ru-RU')}</td><td>${esc(o.customer.name)}<br><span class="small">${esc(o.customer.phone)}</span></td><td>${esc(it.model)}</td><td>${it.qty}</td><td>${esc(C.stages[o.stage])}</td><td>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd)}</td><td>${S.fmt(o.paid || 0)}</td></tr>`; }).join('') +
       (rows.length ? '' : `<tr><td colspan="8">Buyurtma yo'q. Saytdagi konfigurator orqali birinchi buyurtmani bering.</td></tr>`) + '</tbody>';
   }
+  function renderLeads() {
+    const ls = S.leads();
+    $('#leadsN').textContent = ls.filter(l => !l.done).length ? `(${ls.filter(l => !l.done).length})` : '';
+    $('#leadsTbl').innerHTML = `<thead><tr><th>Sana</th><th>Mijoz</th><th>Telefon</th><th>Model</th><th>Bog'lanildi</th></tr></thead><tbody>` +
+      ls.map(l => `<tr class="${l.done ? 'done' : ''}"><td>${new Date(l.created).toLocaleString('ru-RU')}</td><td>${esc(l.name || '—')}</td>
+        <td><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></td><td>${esc(l.model || "qayta qo'ng'iroq")}</td>
+        <td><input type="checkbox" data-lead="${esc(l.id)}" ${l.done ? 'checked' : ''}></td></tr>`).join('') +
+      (ls.length ? '' : `<tr><td colspan="5">Murojaat yo'q.</td></tr>`) + '</tbody>';
+  }
+  $('#leadsTbl').addEventListener('change', e => {
+    const id = e.target.dataset.lead; if (!id) return;
+    const ls = S.leads(); ls.find(l => l.id === id).done = e.target.checked; S.saveLeads(ls); renderLeads();
+  });
+
   function card(o) {
     const it = o.items[0];
     return `<div class="ocard${isLate(o) ? ' late' : ''}" data-no="${esc(o.no)}"><img src="${img(it.model)}" alt="">
@@ -84,5 +98,5 @@
     S.savePrices(o); $('#saved').textContent = 'Saqlandi'; setTimeout(() => $('#saved').textContent = '', 2000);
   });
 
-  tab('board'); render();
+  tab('board'); render(); renderLeads();
 })();
