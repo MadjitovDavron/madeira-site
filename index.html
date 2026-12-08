@@ -118,6 +118,7 @@
     </form>
     <div class="cfg-out">
       <div class="drawing" id="drawing"></div>
+      <button class="btn btn-line wide d3-btn" id="d3Btn" type="button">🧊 3D ko'rinish</button>
       <div class="warn" id="warn"></div>
       <table class="spec" id="spec"></table>
       <div class="price" id="price"></div>
@@ -126,6 +127,17 @@
     </div>
   </div>
 </section>
+
+<dialog id="d3Dlg" class="d3-dlg">
+  <div class="d3-head"><b id="d3Title">3D ko'rinish</b><button class="d3-x" id="d3Close" type="button" aria-label="Yopish">✕</button></div>
+  <div class="d3-view" id="d3View"><p class="d3-load">3D model tayyorlanmoqda…</p></div>
+  <div class="d3-bar">
+    <button class="btn btn-gold" id="d3Open" type="button">Eshikni ochish</button>
+    <button class="btn btn-line" id="d3Front" type="button">Koridor tomoni</button>
+    <button class="btn btn-line" id="d3Back" type="button">Xona tomoni</button>
+    <span class="small">Aylantirish: sichqoncha yoki barmoq bilan suring · yaqinlashtirish: g'ildirak yoki ikki barmoq</span>
+  </div>
+</dialog>
 
 <dialog id="orderDlg">
   <form method="dialog" id="orderForm" class="order-form">

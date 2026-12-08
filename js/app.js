@@ -186,6 +186,27 @@
     };
   }
   let last = null;
+  // ---- 3D ko'rinish (three.js faqat tugma bosilganda yuklanadi) ----
+  let d3 = null;
+  $('#d3Btn').addEventListener('click', async () => {
+    const { p, r } = last;
+    $('#d3Title').textContent = `3D: ${C.collections[p.col].name} ${p.model} · proyom ${p.w}×${p.h} mm, devor ${p.wall} mm`;
+    $('#d3View').innerHTML = '<p class="d3-load">3D model tayyorlanmoqda…</p>';
+    $('#d3Open').textContent = 'Eshikni ochish';
+    $('#d3Dlg').showModal();
+    try {
+      const mod = await import(new URL('js/door3d.js', document.baseURI).href);
+      d3 = await mod.show($('#d3View'), p, r);
+    } catch (e) {
+      $('#d3View').innerHTML = "<p class='d3-load'>3D ko'rinishni ochib bo'lmadi: brauzeringiz WebGL'ni qo'llamasligi mumkin.</p>";
+    }
+  });
+  $('#d3Open').addEventListener('click', () => { if (d3) $('#d3Open').textContent = d3.toggle() ? 'Eshikni yopish' : 'Eshikni ochish'; });
+  $('#d3Front').addEventListener('click', () => d3 && d3.front());
+  $('#d3Back').addEventListener('click', () => d3 && d3.back());
+  $('#d3Close').addEventListener('click', () => $('#d3Dlg').close());
+  $('#d3Dlg').addEventListener('close', () => { if (d3) { d3.dispose(); d3 = null; } });
+
   function update() {
     const p = params(), r = D.calc(p, S.prices());
     last = { p, r };

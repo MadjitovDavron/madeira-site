@@ -44,3 +44,7 @@ Keyin brauzerda http://localhost:8080 ni oching.
 ## QR yorliqlar
 
 Xodimlar panelida (`admin.html`) buyurtmani oching va **"QR yorliq"** tugmasini bosing. Har bir eshikka bitta yorliq (100 × 70 mm) chiqadi, A4 varaqqa 2 × 4 tadan joylashadi. Yorliqdagi QR kod `admin.html#<buyurtma raqami>` havolasini ochadi. Panelga kirgan istalgan telefonda ishlaydi. QR kutubxonasi: `js/vendor/qrcode.js` (Kazuhiko Arase, MIT litsenziyasi).
+
+## 3D ko'rinish
+
+Konfiguratordagi **"🧊 3D ko'rinish"** tugmasi kiritilgan o'lchamlardan eshikning 3D modelini quradi: devor proyomi, korobka, polotno (chizmadagi naqsh bilan), nalichnik, dobor, naveslar va ruchka. Eshikni aylantirib ko'rish, ochib-yopish, koridor va xona tomonidan qarash mumkin. Kod: `js/door3d.js`. three.js faqat tugma bosilganda yuklanadi (`js/vendor/three/`, MIT litsenziyasi). Sinov uchun `index.html?debug3d` ochilsa, `window.__d3` orqali sahnaga kirish mumkin.

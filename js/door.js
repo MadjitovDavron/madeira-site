@@ -200,5 +200,14 @@
 ${s}${plan}</svg>`;
   }
 
-  window.MadeiraDoor = { calc, svg };
+  // 3D uchun: polotnoning old yuzasi (chizmadagi bilan bir xil naqsh), alohida SVG
+  function leafSvg(p, r) {
+    const color = (C.colors.find(c => c.id === p.color) || C.colors[0]).hex;
+    const lw = r.leafW * 0.25, lh = r.leafH * 0.25;   // chizmadagi masshtabga yaqin, chiziq qalinligi mos bo'lsin
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lw} ${lh}" width="${lw}" height="${lh}">
+<defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6f1f6"/><stop offset=".5" stop-color="#b9d3df"/><stop offset="1" stop-color="#eef6f9"/></linearGradient></defs>
+<rect width="${lw}" height="${lh}" fill="${color}"/>${leafDecor(0, 0, lw, lh, p.col, color, p.glass)}</svg>`;
+  }
+
+  window.MadeiraDoor = { calc, svg, leafSvg, shade };
 })();
