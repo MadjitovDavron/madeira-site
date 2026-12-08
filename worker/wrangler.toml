@@ -3,10 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://madjitovdavron.github.io,https://madeira.uz,https://www.madeira.uz,http://localhost:8080"
+ALLOWED_ORIGINS = "https://madjitovdavron.github.io,https://madeira.uz,https://www.madeira.uz"
 SITE_URL = "https://madjitovdavron.github.io/madeira-site"
 
 # id `npx wrangler kv namespace create DB` buyrug'idan keyin yoziladi
 [[kv_namespaces]]
 binding = "DB"
-id = "KV_ID_HERE"
+id = "21e37e1ac2fa4ddb9f0df96d5afcc607"
