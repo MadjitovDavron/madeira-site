@@ -5,7 +5,6 @@
   const KEY = 'madeira.session';
   const img = code => `assets/doors/${encodeURIComponent(code)}.jpg`;
 
-  $('#topCall').href = C.phoneLink; $('#topCall').textContent = C.phone;
   $('#year').textContent = new Date().getFullYear();
   if (!S.remote) { $('#noApi').hidden = false; $('#noApiPhone').href = C.phoneLink; $('#noApiPhone').textContent = C.phone; return; }
 

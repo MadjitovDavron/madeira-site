@@ -7,14 +7,11 @@
   let rate = { rate: null };
 
   // aloqa
-  $('#topCall').href = C.phoneLink; $('#topCall').textContent = C.phone;
   $('#cPhone').href = C.phoneLink; $('#cPhone').textContent = C.phone;
-  $('#tbPhone').href = C.phoneLink; $('#tbPhone').textContent = C.phone;
   $('#fPhone').href = C.phoneLink; $('#fPhone').textContent = C.phone;
-  $('#tbHours').textContent = C.hours || ''; $('#fHours').textContent = C.hours || '';
+  $('#fHours').textContent = C.hours || '';
   $('#fabCall').href = C.phoneLink; $('#fabTg').href = C.telegram;
   $('#year').textContent = new Date().getFullYear();
-  $('#tbSearch').addEventListener('click', () => { $('#katalog').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#codeSearch').focus(), 400); });
   $('#socials').innerHTML = [['Instagram', C.instagram, '@madeira_doors'], ['Telegram', C.telegram, '@Madeira_doors'], ['YouTube', C.youtube], ['Facebook', C.facebook]]
     .filter(s => s[1]).map(([n, u, h]) => `<a href="${esc(u)}" target="_blank" rel="noopener"><b>${n}</b>${h ? ' ' + esc(h) : ''}</a>`).join('');
 
@@ -25,7 +22,7 @@
   const stockOf = code => (C.stock || {})[code] || 0;
   const promoOf = code => (C.promos || []).find(p => p.code === code && (!p.until || p.until >= new Date().toISOString().slice(0, 10)));
   const favSet = () => new Set(S.favs());
-  function favCount() { $('#favN').textContent = S.favs().length; }
+  function favCount() { const b = document.querySelector('.chip[data-k="fav"]'); if (b) b.textContent = '♡ Sevimlilar' + (S.favs().length ? ' (' + S.favs().length + ')' : ''); }
   favCount();
 
   // hero
@@ -45,6 +42,7 @@
   $('#colFilter').innerHTML = [['all', 'Hammasi']].concat(colOrder.map(k => [k, C.collections[k].name]), Object.keys(C.stock || {}).length ? [['stock', 'Omborda tayyor']] : [], [['fav', '♡ Sevimlilar']])
     .map(([k, n]) => `<button class="chip" data-k="${k}">${n}</button>`).join('');
   $('#colFilter').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.k); });
+  favCount();
   $('#codeSearch').addEventListener('input', () => { shown = 36; renderGrid(); });
   $('#moreBtn').addEventListener('click', () => { shown += 36; renderGrid(); });
   function setFilter(k) { filter = k; shown = 36; renderGrid(); }
@@ -77,7 +75,6 @@
     openModel(c.dataset.code);
   }
   $('#grid').addEventListener('click', onCardClick);
-  $('#favBtn').addEventListener('click', () => { setFilter('fav'); $('#katalog').scrollIntoView({ behavior: 'smooth' }); });
 
   // aksiyalar
   function renderPromos() {
