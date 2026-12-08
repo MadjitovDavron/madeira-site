@@ -13,6 +13,7 @@
   <div class="wrap top-in">
     <span class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span><span class="staff-badge">Xodimlar paneli</span></span>
     <nav id="staffNav" hidden>
+      <a href="#" data-tab="dash" class="tab" data-need="dashboard">Dashboard</a>
       <a href="#" data-tab="board" class="tab">Sex bosqichlari</a>
       <a href="#" data-tab="list" class="tab">Buyurtmalar</a>
       <a href="#" data-tab="leads" class="tab" data-need="leads">Murojaatlar <span id="leadsN"></span></a>
@@ -46,6 +47,10 @@
   <div class="demo-note" id="note"></div>
   <div class="kpis" id="kpis"></div>
 
+  <section data-pane="dash" hidden>
+    <div class="dash" id="dash"><p class="small">Yuklanmoqda…</p></div>
+  </section>
+
   <section data-pane="board">
     <div class="board" id="board"></div>
   </section>
@@ -63,11 +68,11 @@
   <section data-pane="staff" hidden>
     <div class="prices">
       <h3>Xodimlar</h3>
-      <p class="small">Xodim panelga o'z Telegram raqami bilan kiradi. <b>Administrator</b> — hammasi; <b>Menejer</b> — buyurtmalar, to'lovlar, murojaatlar; <b>Sex ustasi</b> — faqat bosqichlarni o'zgartiradi (mijoz telefoni va summalar ko'rinmaydi). Xodimni o'chirsangiz, uning kirishi darhol yopiladi.</p>
+      <p class="small">Xodim panelga o'z Telegram raqami bilan kiradi. <b>Administrator</b> — hammasi; <b>Direktor</b> — dashboard, buyurtmalar, to'lovlar, murojaatlar (xodimlar va bot sozlamasisiz); <b>Finansist</b> va <b>Buxgalter</b> — dashboard, buyurtmalar va to'lovlar; <b>Menejer</b> — buyurtmalar, to'lovlar, murojaatlar (dashboard'siz); <b>Sex ustasi</b> — faqat bosqichlarni o'zgartiradi (mijoz telefoni va summalar ko'rinmaydi). Xodimni o'chirsangiz, uning kirishi darhol yopiladi.</p>
       <form id="staffForm" class="staff-form">
         <input name="name" placeholder="Ism" required maxlength="60">
         <input name="phone" placeholder="+998 90 123 45 67" required inputmode="tel">
-        <select name="role"><option value="usta">Sex ustasi</option><option value="menejer">Menejer</option><option value="admin">Administrator</option></select>
+        <select name="role"><option value="usta">Sex ustasi</option><option value="menejer">Menejer</option><option value="buxgalter">Buxgalter</option><option value="finansist">Finansist</option><option value="direktor">Direktor</option><option value="admin">Administrator</option></select>
         <button class="btn btn-gold">Qo'shish</button>
       </form>
       <table class="tbl" id="staffTbl"></table>
@@ -97,6 +102,7 @@
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/door.js"></script>
+<script src="js/dashboard.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

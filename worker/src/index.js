@@ -118,9 +118,21 @@ export default {
             await notify(env, `🔧 ${esc(o.no)} — <b>${esc(STAGES[b.stage])}</b>\n${esc(o.customer.name)}, ${esc(o.items[0].model)} × ${o.items[0].qty}\n👷 ${esc(who.name)}`);
             await notifyCustomer(env, o, `🚪 Buyurtma <b>${esc(o.no)}</b>: ${esc(STAGES[b.stage])}`);
           }
-          if (typeof b.paid === 'number' && b.paid >= 0) o.paid = b.paid;
+          if (typeof b.paid === 'number' && b.paid >= 0 && b.paid !== (o.paid || 0)) {
+            // to'lovlar tarixi: dashboard'dagi "tushum" shundan hisoblanadi
+            o.payments = o.payments || [];
+            o.payments.push({ at: new Date().toISOString(), amount: Math.round((b.paid - (o.paid || 0)) * 100) / 100, by: who.name });
+            o.paid = b.paid;
+          }
           await env.DB.put(key, JSON.stringify(o));
           return json({ ok: true, order: forRole(o, who.role) });
+        }
+        if (p === 'dashboard' && req.method === 'GET') {
+          if (!rights(who.role).dashboard) return deny();
+          const orders = await listAll(env, 'order:', true), leads = await listAll(env, 'lead:', true);
+          const ordPhones = new Set(orders.map(o => phone9(o.customer.phone)));
+          // murojaatlardan faqat statistika (telefonlarsiz)
+          return json({ orders, leads: leads.map(l => ({ created: l.created, done: !!l.done, model: l.model || null, converted: ordPhones.has(phone9(l.phone)) })), stages: STAGES });
         }
         if ((p === 'leads' || p.startsWith('lead/')) && !rights(who.role).leads) return deny();
         if ((p === 'setup' || p === 'test' || p.startsWith('staff')) && !rights(who.role).settings) return deny();
@@ -218,10 +230,17 @@ async function onTelegram(env, u) {
   await reply("Kabinetga kirish uchun saytdagi \"Kabinet\" bo'limidan foydalaning yoki raqamingizni yuboring.", contactKb);
 }
 
-const ROLES = { admin: 'Administrator', menejer: 'Menejer', usta: 'Sex ustasi' };
-function rights(role) {
-  return { leads: role !== 'usta', money: role !== 'usta', delete: role === 'admin', settings: role === 'admin' };
-}
+const ROLES = { admin: 'Administrator', direktor: 'Direktor', finansist: 'Finansist', buxgalter: 'Buxgalter', menejer: 'Menejer', usta: 'Sex ustasi' };
+// Kim nimani qila oladi. dashboard — moliyaviy ko'rsatkichlar (faqat rahbariyat va moliya bo'limi)
+const RIGHTS = {
+  admin:     { dashboard: true,  leads: true,  money: true,  delete: true,  settings: true },
+  direktor:  { dashboard: true,  leads: true,  money: true,  delete: true,  settings: false },
+  finansist: { dashboard: true,  leads: false, money: true,  delete: false, settings: false },
+  buxgalter: { dashboard: true,  leads: false, money: true,  delete: false, settings: false },
+  menejer:   { dashboard: false, leads: true,  money: true,  delete: false, settings: false },
+  usta:      { dashboard: false, leads: false, money: false, delete: false, settings: false }
+};
+function rights(role) { return RIGHTS[role] || RIGHTS.usta; }
 async function staffAuth(env, req) {
   const key = req.headers.get('X-Admin-Key');
   if (key && env.ADMIN_KEY && key === env.ADMIN_KEY) return { role: 'admin', name: 'Egasi', owner: true };

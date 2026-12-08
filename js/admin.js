@@ -10,6 +10,8 @@
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
     if (name === 'settings') renderPrices();
     if (name === 'staff') loadStaff();
+    if (name === 'dash') loadDash();
+    $('#kpis').hidden = name === 'dash';
   }
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { e.preventDefault(); tab(t.dataset.tab); }));
 
@@ -147,6 +149,11 @@
     $('#pgrid').innerHTML = h;
   }
 
+  // ---- dashboard (faqat rahbariyat va moliya: administrator, direktor, finansist, buxgalter) ----
+  function loadDash() {
+    S.api('admin/dashboard').then(d => window.MadeiraDash.render($('#dash'), d, C)).catch(fail);
+  }
+
   // ---- xodimlar ro'yxati (faqat administrator) ----
   function loadStaff() {
     S.api('admin/staff').then(list => {
@@ -188,7 +195,7 @@
       $('#who').textContent = me.name + ' · ' + me.roleName;
       document.querySelectorAll('[data-need]').forEach(t => t.hidden = !CAN[t.dataset.need]);
       $('#loginBox').hidden = true; $('#app').hidden = false; $('#staffNav').hidden = false;
-      tab('board'); render(); renderLeads();
+      tab(CAN.dashboard ? 'dash' : 'board'); render(); renderLeads();
       await refresh(); openFromHash();
     } catch (e) { if (e.status === 401) { S.clearAdmin(); showLogin(); } else showLogin("Server bilan aloqa yo'q: " + e.message); }
   }
