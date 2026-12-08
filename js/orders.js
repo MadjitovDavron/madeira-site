@@ -165,7 +165,7 @@
     });
     $('#setupBtn').addEventListener('click', () => S.api('admin/setup', { method: 'POST' }).then(j => {
       $('#botMsg').textContent = !j.ok ? "Telegram'ga ulanib bo'lmadi (bot tokenini tekshiring)."
-        : j.chat ? `Bot @${j.bot} ulangan, guruh tanlangan.` : `Bot @${j.bot} ulandi. Endi botni guruhga qo'shing va guruhda /ulash deb yozing.`;
+        : `Bot @${j.bot} tayyor${j.chat ? ' (guruh allaqachon ulangan)' : ''}. Guruhni ulash yoki almashtirish uchun guruhda shuni yozing (1 soat amal qiladi):  /ulash ${j.code}`;
     }).catch(fail));
     $('#testBtn').addEventListener('click', () => S.api('admin/test', { method: 'POST' }).then(j => {
       $('#botMsg').textContent = j.chat ? 'Sinov xabari yuborildi — guruhni tekshiring.' : 'Guruh hali ulanmagan: guruhda /ulash deb yozing.';

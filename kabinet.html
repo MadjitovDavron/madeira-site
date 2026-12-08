@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kabinet — MADEIRA</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/kabinet.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a href="index.html" class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span></a>
+    <nav><a href="index.html#katalog">Katalog</a><a href="index.html#konfigurator">O'lcham va chizma</a><a href="index.html#aloqa">Aloqa</a></nav>
+    <a class="btn btn-gold top-call" id="topCall" href="#"></a>
+  </div>
+</header>
+
+<main class="wrap kab">
+  <!-- kirish -->
+  <section id="loginBox" class="kab-card kab-login" hidden>
+    <h1>Shaxsiy kabinet</h1>
+    <p>Buyurtmalaringiz holatini ko'rish uchun telefon raqamingiz bilan kiring. Raqam Telegram orqali tasdiqlanadi — parol kerak emas.</p>
+    <ol class="kab-steps">
+      <li>"Telegram orqali kirish" tugmasini bosing</li>
+      <li>Botda <b>📱 Raqamni yuborish</b> tugmasini bosing</li>
+      <li>Shu sahifaga qayting — kabinet o'zi ochiladi</li>
+    </ol>
+    <button class="btn btn-gold wide" id="tgLogin" type="button">Telegram orqali kirish</button>
+    <p class="small" id="loginState"></p>
+    <p class="small">Buyurtmani saytda qaysi raqam bilan bergan bo'lsangiz, Telegram'dagi raqamingiz ham shu bo'lishi kerak.</p>
+  </section>
+
+  <!-- kabinet -->
+  <section id="meBox" hidden>
+    <div class="kab-head">
+      <div><h1>Shaxsiy kabinet</h1><p class="small">Telefon: <b id="mePhone"></b></p></div>
+      <div><button class="btn btn-line" id="refresh" type="button">Yangilash</button> <button class="btn btn-line" id="logout" type="button">Chiqish</button></div>
+    </div>
+    <div id="orders"></div>
+  </section>
+
+  <section id="noApi" class="kab-card" hidden>
+    <h1>Shaxsiy kabinet</h1>
+    <p>Kabinet hozircha ishlamayapti. Buyurtmangiz holatini bilish uchun qo'ng'iroq qiling: <a id="noApiPhone"></a></p>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap foot-copy">© <span id="year"></span> MADEIRA · Samarqand</div></footer>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/kabinet.js"></script>
+</body>
+</html>

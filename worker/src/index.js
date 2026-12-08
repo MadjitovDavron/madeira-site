@@ -16,7 +16,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : (allowed[0] || '*'),
       'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type,X-Admin-Key',
+      'Access-Control-Allow-Headers': 'Content-Type,X-Admin-Key,X-Session',
       'Vary': 'Origin'
     };
     const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
@@ -25,13 +25,37 @@ export default {
     try {
       // Telegram webhook: guruhda /ulash yozilsa, xabarlar shu guruhga keladi
       if (env.HOOK_PATH && url.pathname === '/tg/' + env.HOOK_PATH && req.method === 'POST') {
-        const u = await req.json();
-        const m = u.message || u.channel_post;
-        if (m && m.text && /^\/(ulash|start)(@\w+)?\b/.test(m.text)) {
-          await env.DB.put('cfg:chat', String(m.chat.id));
-          await tg(env, 'sendMessage', { chat_id: m.chat.id, text: "✅ MADEIRA buyurtmalari endi shu chatga keladi." });
-        }
+        await onTelegram(env, await req.json());
         return new Response('ok');
+      }
+
+      // ---- mijoz kabineti: Telegram orqali telefonni tasdiqlab kirish ----
+      if (url.pathname === '/api/login/start' && req.method === 'POST') {
+        if (!allowedOrigin(origin, allowed)) return json({ error: 'origin' }, 403);
+        if (await limited(env, req)) return json({ error: 'Juda tez-tez.' }, 429);
+        const nonce = rnd(12);
+        await env.DB.put('login:' + nonce, JSON.stringify({ state: 'new' }), { expirationTtl: 900 });
+        return json({ nonce, url: `https://t.me/${await botName(env)}?start=login_${nonce}` });
+      }
+      if (url.pathname === '/api/login/check' && req.method === 'GET') {
+        const nonce = str(url.searchParams.get('nonce'), 40), key = 'login:' + nonce;
+        const l = JSON.parse(await env.DB.get(key) || 'null');
+        if (!l) return json({ error: 'Muddati o\'tdi' }, 410);
+        if (!l.phone9) return json({ wait: true });
+        const token = rnd(24);
+        await env.DB.put('sess:' + token, l.phone9, { expirationTtl: 30 * 86400 });
+        await env.DB.delete(key);
+        return json({ token, phone: '+998' + l.phone9 });
+      }
+      if (url.pathname === '/api/me' && req.method === 'GET') {
+        const p9 = await env.DB.get('sess:' + str(req.headers.get('X-Session'), 60));
+        if (!p9) return json({ error: 'Kirish kerak' }, 401);
+        const mine = (await listAll(env, 'order:', true)).filter(o => phone9(o.customer.phone) === p9).map(publicOrder);
+        return json({ phone: '+998' + p9, telegram: !!(await env.DB.get('tgcust:' + p9)), stages: STAGES, orders: mine });
+      }
+      if (url.pathname === '/api/logout' && req.method === 'POST') {
+        await env.DB.delete('sess:' + str(req.headers.get('X-Session'), 60));
+        return json({ ok: true });
       }
 
       if (url.pathname === '/api/health') return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')), tgError: (await env.DB.get('cfg:lastError')) || null });
@@ -49,6 +73,7 @@ export default {
         o.stage = 0; o.history = [{ stage: 0, at: o.created }]; o.paid = 0; o.source = 'sayt';
         await env.DB.put('order:' + o.no, JSON.stringify(o));
         await notify(env, orderText(o, env));
+        await notifyCustomer(env, o, `✅ Buyurtmangiz qabul qilindi: <b>${esc(o.no)}</b>\n№${esc(o.items[0].model)}, ${o.items[0].qty} dona. Menejer tez orada bog'lanadi.`);
         return json({ ok: true, order: o });
       }
       if (url.pathname === '/api/lead' && req.method === 'POST') {
@@ -69,10 +94,12 @@ export default {
         if (!env.ADMIN_KEY || req.headers.get('X-Admin-Key') !== env.ADMIN_KEY) return json({ error: 'Parol noto\'g\'ri' }, 401);
         const p = url.pathname.slice('/api/admin/'.length);
         if (p === 'setup' && req.method === 'POST') {
-          // Telegram'ga webhook manzilini aytamiz (tokenni server o'zi ishlatadi)
+          // Telegram'ga webhook manzilini aytamiz (tokenni server o'zi ishlatadi) va guruhni ulash kodini beramiz
           const r = await tg(env, 'setWebhook', { url: url.origin + '/tg/' + env.HOOK_PATH, allowed_updates: ['message', 'channel_post'] });
-          const me = await (await tg(env, 'getMe', {})).json();
-          return json({ ok: (await r.json()).ok, bot: me.result && me.result.username, chat: !!(await env.DB.get('cfg:chat')) });
+          await env.DB.delete('cfg:botname');
+          const code = String(Math.floor(100000 + Math.random() * 900000));
+          await env.DB.put('cfg:linkcode', code, { expirationTtl: 3600 });
+          return json({ ok: (await r.json()).ok, bot: await botName(env), chat: !!(await env.DB.get('cfg:chat')), code });
         }
         if (p === 'test' && req.method === 'POST') { await notify(env, '🔔 Sinov xabari: MADEIRA serveri ishlayapti.'); return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')) }); }
         if (p === 'orders' && req.method === 'GET') return json(await listAll(env, 'order:', true));
@@ -85,6 +112,7 @@ export default {
           if (Number.isInteger(b.stage) && b.stage >= 0 && b.stage < STAGES.length && b.stage !== o.stage) {
             o.stage = b.stage; o.history.push({ stage: b.stage, at: new Date().toISOString() });
             await notify(env, `🔧 ${esc(o.no)} — <b>${esc(STAGES[b.stage])}</b>\n${esc(o.customer.name)}, ${esc(o.items[0].model)} × ${o.items[0].qty}`);
+            await notifyCustomer(env, o, `🚪 Buyurtma <b>${esc(o.no)}</b>: ${esc(STAGES[b.stage])}`);
           }
           if (typeof b.paid === 'number' && b.paid >= 0) o.paid = b.paid;
           await env.DB.put(key, JSON.stringify(o));
@@ -105,6 +133,74 @@ export default {
     }
   }
 };
+
+// ---- Telegram: guruhni ulash va mijoz raqamini tasdiqlash ----
+async function onTelegram(env, u) {
+  const m = u.message || u.channel_post; if (!m) return;
+  const chat = m.chat, text = (m.text || '').trim(), priv = chat.type === 'private';
+  const reply = (t, extra = {}) => tg(env, 'sendMessage', { chat_id: chat.id, text: t, parse_mode: 'HTML', ...extra });
+  const contactKb = { reply_markup: { keyboard: [[{ text: '📱 Raqamni yuborish', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } };
+
+  // Guruh: "/ulash 123456" — kod ERP'dagi "Botni ulash" tugmasidan olinadi
+  if (!priv && /^\/ulash(@\w+)?\b/.test(text)) {
+    const code = await env.DB.get('cfg:linkcode'), given = (text.split(/\s+/)[1] || '').trim();
+    if (!code || given !== code) { await reply("Kod noto'g'ri yoki eskirgan. ERP → Narxlar → \"Botni ulash\" tugmasini bosib, chiqqan kodni yozing: /ulash KOD"); return; }
+    await env.DB.put('cfg:chat', String(chat.id)); await env.DB.delete('cfg:linkcode');
+    await reply('✅ MADEIRA buyurtmalari endi shu chatga keladi.');
+    return;
+  }
+  if (!priv) return;
+
+  // Shaxsiy chat: mijoz
+  if (/^\/start\b/.test(text)) {
+    const arg = text.split(/\s+/)[1] || '';
+    if (arg.indexOf('login_') === 0) {
+      const nonce = arg.slice(6), l = await env.DB.get('login:' + nonce);
+      if (l) await env.DB.put('tglogin:' + m.from.id, nonce, { expirationTtl: 900 });
+      else { await reply("Kirish havolasining muddati o'tgan. Saytda qaytadan \"Telegram orqali kirish\" ni bosing."); return; }
+    }
+    await reply("Assalomu alaykum! MADEIRA kabinetiga kirish uchun pastdagi <b>📱 Raqamni yuborish</b> tugmasini bosing. Buyurtmangiz holati haqida shu yerga xabar beramiz.", contactKb);
+    return;
+  }
+  if (m.contact) {
+    if (m.contact.user_id !== m.from.id) { await reply("Iltimos, o'zingizning raqamingizni tugma orqali yuboring.", contactKb); return; }
+    const p9 = phone9(m.contact.phone_number);
+    if (!p9) { await reply("Raqamni aniqlab bo'lmadi."); return; }
+    await env.DB.put('tgcust:' + p9, String(chat.id));
+    const nonce = await env.DB.get('tglogin:' + m.from.id);
+    if (nonce && await env.DB.get('login:' + nonce)) {
+      await env.DB.put('login:' + nonce, JSON.stringify({ state: 'ok', phone9: p9 }), { expirationTtl: 900 });
+      await env.DB.delete('tglogin:' + m.from.id);
+      await reply('✅ Raqamingiz tasdiqlandi. Saytga qayting — kabinet ochiladi.', { reply_markup: { remove_keyboard: true } });
+    } else {
+      await reply('✅ Raqamingiz saqlandi. Buyurtmangiz holati haqida shu yerga xabar beramiz.', { reply_markup: { remove_keyboard: true } });
+    }
+    return;
+  }
+  await reply("Kabinetga kirish uchun saytdagi \"Kabinet\" bo'limidan foydalaning yoki raqamingizni yuboring.", contactKb);
+}
+
+async function notifyCustomer(env, o, html) {
+  const id = await env.DB.get('tgcust:' + phone9(o.customer.phone));
+  if (id && env.BOT_TOKEN) await tg(env, 'sendMessage', { chat_id: id, text: html, parse_mode: 'HTML' });
+}
+
+// Mijozga ko'rsatiladigan qism (ichki izohlarsiz)
+function publicOrder(o) {
+  const it = o.items[0];
+  return {
+    no: o.no, created: o.created, stage: o.stage, history: o.history, paid: o.paid || 0, priceUsd: o.priceUsd, rate: o.rate,
+    item: { col: it.col, model: it.model, color: it.color, finish: it.finish, glass: it.glass, w: it.w, h: it.h, qty: it.qty, leaves: it.leaves, install: it.install }
+  };
+}
+
+function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
+function rnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function botName(env) {
+  let n = await env.DB.get('cfg:botname');
+  if (!n) { const me = await (await tg(env, 'getMe', {})).json(); n = me.result && me.result.username; if (n) await env.DB.put('cfg:botname', n, { expirationTtl: 86400 }); }
+  return n;
+}
 
 function allowedOrigin(origin, allowed) { return !allowed.length || allowed.includes(origin); }
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
