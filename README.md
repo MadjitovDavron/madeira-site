@@ -38,3 +38,7 @@ Keyin brauzerda http://localhost:8080 ni oching.
 - `portfolio` — "Bizning ishlar" rasmlari (`assets/works/` papkasiga qo'yiladi).
 - `showrooms` — filiallar ro'yxati. Har biriga manzil va xaritadagi koordinatalar (lat/lng) yoziladi.
 - `hours`, `youtube`, `facebook` — ish vaqti va qo'shimcha tarmoqlar.
+
+## QR yorliqlar
+
+ERP'da (`orders.html`) buyurtmani oching va **"QR yorliq"** tugmasini bosing. Har bir eshikka bitta yorliq (100 × 70 mm) chiqadi, A4 varaqqa 2 × 4 tadan joylashadi. Yorliqdagi QR kod `orders.html#<buyurtma raqami>` havolasini ochadi. Bu havola buyurtma kiritilgan qurilmada ishlaydi; server ulangach, istalgan telefonda ishlaydi. QR kutubxonasi: `js/vendor/qrcode.js` (Kazuhiko Arase, MIT litsenziyasi).

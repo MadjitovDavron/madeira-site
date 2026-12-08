@@ -71,7 +71,8 @@
       <ul class="hist">${o.history.map(h => `<li>${new Date(h.at).toLocaleString('ru-RU')} — ${esc(C.stages[h.stage])}</li>`).join('')}</ul>
       <label>To'langan (avans), $ <input type="number" id="paid" value="${o.paid || 0}" min="0" step="1"></label>
       ${D.svg(it, r)}
-      <div class="dlg-btns"><button class="btn btn-line" id="delBtn">O'chirish</button><button class="btn btn-gold" id="closeBtn">Yopish</button></div>`;
+      <div class="dlg-btns"><button class="btn btn-line" id="delBtn">O'chirish</button><button class="btn btn-line" id="labelBtn">QR yorliq (${it.qty} dona)</button><button class="btn btn-gold" id="closeBtn">Yopish</button></div>`;
+    $('#labelBtn').addEventListener('click', () => printLabels(o));
     $('#ordBody').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
       const list = S.orders(), x = list.find(y => y.no === no), st = +b.dataset.st;
       if (x.stage !== st) { x.stage = st; x.history.push({ stage: st, at: new Date().toISOString() }); S.saveOrders(list); render(); open(no); }
@@ -81,6 +82,47 @@
     $('#closeBtn').addEventListener('click', () => $('#ordDlg').close());
     if (!$('#ordDlg').open) $('#ordDlg').showModal();
   }
+
+  // QR yorliqlar: har bir eshikka bittadan. QR buyurtmani ERP'da ochadi (orders.html#raqam).
+  function qrSvg(text) {
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
+  }
+  function printLabels(o) {
+    const it = o.items[0], c = it.calc || D.calc(it, S.prices());
+    const base = location.href.split('#')[0];
+    const color = (C.colors.find(x => x.id === it.color) || {}).name || it.color || '—';
+    const rows = [
+      ['Model', `${C.collections[it.col].name} ${it.model}${it.glass ? ', oynali (ДО)' : ' (ДГ)'}`],
+      ['Qoplama / rang', `${C.finishes[it.finish] || '—'} · ${color}`],
+      ['Polotno', `${c.leafW} × ${c.leafH} mm${+it.leaves === 2 ? ' ×2' : ''}`],
+      ['Korobka', `${c.frameW} × ${c.frameH} mm`],
+      ['Nalichnik', +it.nal ? `${it.nalType || ''} · ${it.nal} tomon` : 'yo\'q'],
+      ['Dobor', c.dobor > 0 && it.dobor ? `${c.dobor} mm` : 'yo\'q'],
+      ['Ochilishi', `${it.swing === 'ichkari' ? 'ichkariga' : 'tashqariga'}, naves ${it.hingeSide === 'chap' ? 'chapda' : "o'ngda"}`],
+      ['Furnitura', [it.lock, it.hinge].filter(x => typeof x === 'string' && x).join(' · ') || '—']
+    ];
+    let html = '';
+    for (let i = 1; i <= it.qty; i++) {
+      html += `<div class="label">
+        <div class="lb-head"><b>MADEIRA</b><span>${esc(o.no)} · ${i}/${it.qty}</span></div>
+        <div class="lb-body"><table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+          <div class="lb-qr">${qrSvg(base + '#' + o.no)}<small>${esc(o.no)}</small></div></div>
+        <div class="lb-foot">${esc(o.customer.name)} · ${new Date(o.created).toLocaleDateString('ru-RU')}</div></div>`;
+    }
+    $('#labels').innerHTML = html;
+    document.body.classList.add('print-labels');
+    window.print();
+    document.body.classList.remove('print-labels');
+  }
+
+  // QR skanerlanganda: orders.html#M-...-001 → buyurtma ochiladi
+  function openFromHash() {
+    const no = decodeURIComponent(location.hash.slice(1));
+    if (no && S.orders().some(x => x.no === no)) open(no);
+    else if (no && /^M-\d{6}-\d{3}$/.test(no)) alert(no + ' buyurtmasi shu qurilmada topilmadi. (Hozircha buyurtmalar faqat ular kiritilgan brauzerda saqlanadi.)');
+  }
+  window.addEventListener('hashchange', openFromHash);
 
   // narxlar
   function renderPrices() {
@@ -99,5 +141,5 @@
     $('#pgrid').innerHTML = h;
   }
 
-  tab('board'); render(); renderLeads();
+  tab('board'); render(); renderLeads(); openFromHash();
 })();

@@ -32,3 +32,22 @@
 @media (max-width:760px){.kpis,.pgrid{grid-template-columns:1fr 1fr}}
 .ptbl{margin-bottom:18px;max-width:760px}
 .prices h4{color:var(--wine);margin:14px 0 6px}
+/* QR yorliqlar (100 × 70 mm, A4 varaqda 2 × 4) */
+#labels{display:none}
+@media print{
+  body.print-labels>*:not(#labels){display:none!important}
+  body.print-labels #labels{display:grid!important;grid-template-columns:100mm 100mm;gap:4mm;justify-content:center}
+  @page{size:A4;margin:8mm}
+  .label{width:100mm;height:68mm;border:1px dashed #888;padding:3mm;box-sizing:border-box;display:flex;flex-direction:column;font:9pt/1.25 Arial,sans-serif;color:#000;break-inside:avoid;page-break-inside:avoid}
+  .lb-head{display:flex;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:1mm;font-size:11pt}
+  .lb-head b{letter-spacing:.2em}
+  .lb-body{flex:1;display:flex;gap:2mm;margin-top:1.5mm}
+  .lb-body table{flex:1;border-collapse:collapse}
+  .lb-body td{padding:.4mm 0;vertical-align:top}
+  .lb-body td:first-child{color:#444;width:24mm}
+  .lb-body td:last-child{font-weight:700}
+  .lb-qr{width:28mm;text-align:center}
+  .lb-qr svg{width:28mm;height:28mm}
+  .lb-qr small{font-size:7pt}
+  .lb-foot{border-top:1px solid #000;padding-top:1mm;font-size:8pt}
+}
