@@ -9,12 +9,15 @@
     document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== name);
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
     if (name === 'settings') renderPrices();
+    if (name === 'staff') loadStaff();
   }
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { e.preventDefault(); tab(t.dataset.tab); }));
 
   const days = o => (Date.now() - new Date(o.created)) / 864e5;
   const isLate = o => o.stage < 6 && days(o) > LATE_DAYS;
   const sumUsd = o => o.priceUsd || 0;
+  // huquqlar (serverdan whoami bilan keladi; server ham o'zi tekshiradi)
+  let CAN = { leads: true, money: true, delete: true, settings: true };
 
   function render() {
     const list = S.orders();
@@ -24,7 +27,7 @@
       [list.length, 'jami buyurtma'],
       [active.filter(o => o.stage >= 1 && o.stage <= 5).length, 'sexda ishlanmoqda'],
       [list.filter(isLate).length, `kechikmoqda (${LATE_DAYS} kundan ko'p)`],
-      [S.fmt(debtUsd) + ' $', 'mijozlar qoldiq qarzi']
+      CAN.money ? [S.fmt(debtUsd) + ' $', 'mijozlar qoldiq qarzi'] : [active.filter(o => o.stage === 6).length, 'tayyor, omborda']
     ].map(([a, b]) => `<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join('');
 
     $('#board').innerHTML = C.stages.map((st, i) => {
@@ -34,8 +37,8 @@
 
     const q = ($('#q').value || '').toLowerCase();
     const rows = list.filter(o => !q || (o.no + ' ' + o.customer.name + ' ' + o.customer.phone).toLowerCase().indexOf(q) >= 0);
-    $('#tbl').innerHTML = `<thead><tr><th>Raqam</th><th>Sana</th><th>Mijoz</th><th>Model</th><th>Soni</th><th>Bosqich</th><th>Summa, $</th><th>To'langan, $</th></tr></thead><tbody>` +
-      rows.map(o => { const it = o.items[0]; return `<tr data-no="${esc(o.no)}"><td>${esc(o.no)}</td><td>${new Date(o.created).toLocaleDateString('ru-RU')}</td><td>${esc(o.customer.name)}<br><span class="small">${esc(o.customer.phone)}</span></td><td>${esc(it.model)}</td><td>${it.qty}</td><td>${esc(C.stages[o.stage])}</td><td>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd)}</td><td>${S.fmt(o.paid || 0)}</td></tr>`; }).join('') +
+    $('#tbl').innerHTML = `<thead><tr><th>Raqam</th><th>Sana</th><th>Mijoz</th><th>Model</th><th>Soni</th><th>Bosqich</th>${CAN.money ? "<th>Summa, $</th><th>To'langan, $</th>" : ''}</tr></thead><tbody>` +
+      rows.map(o => { const it = o.items[0]; return `<tr data-no="${esc(o.no)}"><td>${esc(o.no)}</td><td>${new Date(o.created).toLocaleDateString('ru-RU')}</td><td>${esc(o.customer.name)}${o.customer.phone ? `<br><span class="small">${esc(o.customer.phone)}</span>` : ''}</td><td>${esc(it.model)}</td><td>${it.qty}</td><td>${esc(C.stages[o.stage])}</td>${CAN.money ? `<td>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd)}</td><td>${S.fmt(o.paid || 0)}</td>` : ''}</tr>`; }).join('') +
       (rows.length ? '' : `<tr><td colspan="8">Buyurtma yo'q. Saytdagi konfigurator orqali birinchi buyurtmani bering.</td></tr>`) + '</tbody>';
   }
   function renderLeads() {
@@ -67,26 +70,26 @@
     const it = o.items[0];
     const r = D.calc(it, S.prices());
     $('#ordBody').innerHTML = `<h3>${esc(o.no)} — ${esc(o.customer.name)}</h3>
-      <p class="small">${esc(o.customer.phone)} · ${esc(o.customer.address || 'manzil yo\'q')}${o.note ? ' · ' + esc(o.note) : ''}</p>
+      ${o.customer.phone ? `<p class="small">${esc(o.customer.phone)} · ${esc(o.customer.address || 'manzil yo\'q')}</p>` : ''}${o.note ? `<p class="small">${esc(o.note)}</p>` : ''}
       <p><b>${esc(C.collections[it.col].name)} ${esc(it.model)}</b>, ${it.qty} dona · proyom ${it.w}×${it.h}, devor ${it.wall} · polotno ${r.leafW}×${r.leafH} mm</p>
       <div class="stage-line">${C.stages.map((s, i) => `<button data-st="${i}" class="${i < o.stage ? 'done' : ''}${i === o.stage ? ' cur' : ''}">${i + 1}. ${esc(s)}</button>`).join('')}</div>
-      <ul class="hist">${o.history.map(h => `<li>${new Date(h.at).toLocaleString('ru-RU')} — ${esc(C.stages[h.stage])}</li>`).join('')}</ul>
-      <label>To'langan (avans), $ <input type="number" id="paid" value="${o.paid || 0}" min="0" step="1"></label>
+      <ul class="hist">${o.history.map(h => `<li>${new Date(h.at).toLocaleString('ru-RU')} — ${esc(C.stages[h.stage])}${h.by ? ' · ' + esc(h.by) : ''}</li>`).join('')}</ul>
+      ${CAN.money ? `<p class="small">Summa: ${o.priceUsd == null ? '—' : S.fmt(o.priceUsd) + ' $'}</p><label>To'langan (avans), $ <input type="number" id="paid" value="${o.paid || 0}" min="0" step="1"></label>` : ''}
       ${D.svg(it, r)}
-      <div class="dlg-btns"><button class="btn btn-line" id="delBtn">O'chirish</button><button class="btn btn-line" id="labelBtn">QR yorliq (${it.qty} dona)</button><button class="btn btn-gold" id="closeBtn">Yopish</button></div>`;
+      <div class="dlg-btns">${CAN.delete ? '<button class="btn btn-line" id="delBtn">O\'chirish</button>' : ''}<button class="btn btn-line" id="labelBtn">QR yorliq (${it.qty} dona)</button><button class="btn btn-gold" id="closeBtn">Yopish</button></div>`;
     $('#labelBtn').addEventListener('click', () => printLabels(o));
     $('#ordBody').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
       const list = S.orders(), x = list.find(y => y.no === no), st = +b.dataset.st;
       if (x.stage !== st && S.remote) { mutate(no, { stage: st }); return; }
       if (x.stage !== st) { x.stage = st; x.history.push({ stage: st, at: new Date().toISOString() }); S.saveOrders(list); render(); open(no); }
     }));
-    $('#paid').addEventListener('change', e => { if (S.remote) { mutate(no, { paid: Math.max(0, +e.target.value || 0) }); return; } const list = S.orders(); list.find(y => y.no === no).paid = Math.max(0, +e.target.value || 0); S.saveOrders(list); render(); });
-    $('#delBtn').addEventListener('click', () => { if (confirm(o.no + ' buyurtmasini o\'chirasizmi?')) { if (S.remote) { mutate(no, { delete: true }, true); return; } S.saveOrders(S.orders().filter(y => y.no !== no)); $('#ordDlg').close(); render(); } });
+    if ($('#paid')) $('#paid').addEventListener('change', e => { if (S.remote) { mutate(no, { paid: Math.max(0, +e.target.value || 0) }); return; } const list = S.orders(); list.find(y => y.no === no).paid = Math.max(0, +e.target.value || 0); S.saveOrders(list); render(); });
+    if ($('#delBtn')) $('#delBtn').addEventListener('click', () => { if (confirm(o.no + ' buyurtmasini o\'chirasizmi?')) { if (S.remote) { mutate(no, { delete: true }, true); return; } S.saveOrders(S.orders().filter(y => y.no !== no)); $('#ordDlg').close(); render(); } });
     $('#closeBtn').addEventListener('click', () => $('#ordDlg').close());
     if (!$('#ordDlg').open) $('#ordDlg').showModal();
   }
 
-  // QR yorliqlar: har bir eshikka bittadan. QR buyurtmani ERP'da ochadi (orders.html#raqam).
+  // QR yorliqlar: har bir eshikka bittadan. QR buyurtmani ERP'da ochadi (admin.html#raqam).
   function qrSvg(text) {
     const q = window.qrcode(0, 'M'); q.addData(text); q.make();
     return q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
@@ -119,11 +122,11 @@
     document.body.classList.remove('print-labels');
   }
 
-  // QR skanerlanganda: orders.html#M-...-001 → buyurtma ochiladi
+  // QR skanerlanganda: admin.html#M-...-001 → buyurtma ochiladi
   function openFromHash() {
     const no = decodeURIComponent(location.hash.slice(1));
     if (no && S.orders().some(x => x.no === no)) open(no);
-    else if (no && /^M-\d{6}-\d{3}$/.test(no)) alert(no + ' buyurtmasi shu qurilmada topilmadi. (Hozircha buyurtmalar faqat ular kiritilgan brauzerda saqlanadi.)');
+    else if (no && /^M-\d{6}-\d{3}/.test(no)) alert(no + ' buyurtmasi topilmadi.');
   }
   window.addEventListener('hashchange', openFromHash);
 
@@ -144,35 +147,97 @@
     $('#pgrid').innerHTML = h;
   }
 
-  // ---- server rejimi (C.apiUrl) ----
+  // ---- xodimlar ro'yxati (faqat administrator) ----
+  function loadStaff() {
+    S.api('admin/staff').then(list => {
+      $('#staffTbl').innerHTML = '<thead><tr><th>Ism</th><th>Telefon</th><th>Lavozim</th><th></th></tr></thead><tbody>' +
+        list.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.roleName)}</td><td><button class="btn btn-line" data-del="${esc(x.phone)}" type="button">O'chirish</button></td></tr>`).join('') +
+        (list.length ? '' : "<tr><td colspan=\"4\">Hali xodim qo'shilmagan.</td></tr>") + '</tbody>';
+    }).catch(fail);
+  }
+  $('#staffForm').addEventListener('submit', e => {
+    e.preventDefault(); const f = e.target;
+    S.api('admin/staff', { method: 'POST', body: { name: f.name.value, phone: f.phone.value, role: f.role.value } })
+      .then(() => { f.reset(); loadStaff(); }).catch(err => alert(err.message));
+  });
+  $('#staffTbl').addEventListener('click', e => {
+    const p = e.target.dataset && e.target.dataset.del; if (!p) return;
+    if (confirm(p + " xodimini ro'yxatdan o'chirasizmi? U panelga kira olmay qoladi."))
+      S.api('admin/staff/' + encodeURIComponent(p), { method: 'DELETE' }).then(loadStaff).catch(fail);
+  });
+
+  // ---- server bilan ishlash ----
   function fail(e) {
-    if (e.status === 401) { localStorage.removeItem('madeira.adminKey'); login("Parol noto'g'ri. Qayta kiriting."); }
+    if (e.status === 401) { S.clearAdmin(); showLogin('Sessiya tugagan. Qaytadan kiring.'); }
+    else if (e.status === 403) alert(e.message);
     else alert("Server bilan aloqa yo'q: " + e.message);
   }
-  function refresh() { return S.syncAdmin().then(() => { render(); renderLeads(); }).catch(fail); }
+  function refresh() { return S.syncAdmin(CAN.leads).then(() => { render(); renderLeads(); }).catch(fail); }
   function mutate(no, patch, close) {
     S.api('admin/order/' + encodeURIComponent(no), { method: 'PUT', body: patch })
-      .then(() => S.syncAdmin()).then(() => { render(); renderLeads(); if (close) $('#ordDlg').close(); else open(no); }).catch(fail);
+      .then(() => S.syncAdmin(CAN.leads)).then(() => { render(); renderLeads(); if (close) $('#ordDlg').close(); else open(no); }).catch(fail);
   }
-  function login(msg) { $('#loginMsg').textContent = msg || ''; $('#loginDlg').showModal(); }
-  if (S.remote) {
-    $('.demo-note').innerHTML = 'Server rejimi: buyurtmalar serverda saqlanadi va Telegram guruhiga yuboriladi. <button class="btn btn-line" id="syncBtn" type="button">Yangilash</button>';
-    $('#syncBtn').addEventListener('click', refresh);
-    $('#botBox').hidden = false;
-    $('#loginForm').addEventListener('submit', e => {
-      e.preventDefault(); S.setAdminKey(e.target.key.value); e.target.reset(); $('#loginDlg').close();
-      refresh().then(openFromHash);
-    });
-    $('#setupBtn').addEventListener('click', () => S.api('admin/setup', { method: 'POST' }).then(j => {
-      $('#botMsg').textContent = !j.ok ? "Telegram'ga ulanib bo'lmadi (bot tokenini tekshiring)."
-        : `Bot @${j.bot} tayyor${j.chat ? ' (guruh allaqachon ulangan)' : ''}. Guruhni ulash yoki almashtirish uchun guruhda shuni yozing (1 soat amal qiladi):  /ulash ${j.code}`;
-    }).catch(fail));
-    $('#testBtn').addEventListener('click', () => S.api('admin/test', { method: 'POST' }).then(j => {
-      $('#botMsg').textContent = j.chat ? 'Sinov xabari yuborildi — guruhni tekshiring.' : 'Guruh hali ulanmagan: guruhda /ulash deb yozing.';
-    }).catch(fail));
-    setInterval(() => { if (S.hasAdminKey() && !document.querySelector('dialog[open]')) refresh(); }, 60000);
+  function showLogin(msg) {
+    $('#app').hidden = true; $('#staffNav').hidden = true; $('#loginBox').hidden = false;
+    $('#loginState').textContent = msg || '';
+  }
+  async function enter() {
+    try {
+      const me = await S.api('admin/whoami');
+      CAN = me.can;
+      $('#who').textContent = me.name + ' · ' + me.roleName;
+      document.querySelectorAll('[data-need]').forEach(t => t.hidden = !CAN[t.dataset.need]);
+      $('#loginBox').hidden = true; $('#app').hidden = false; $('#staffNav').hidden = false;
+      tab('board'); render(); renderLeads();
+      await refresh(); openFromHash();
+    } catch (e) { if (e.status === 401) { S.clearAdmin(); showLogin(); } else showLogin("Server bilan aloqa yo'q: " + e.message); }
   }
 
-  tab('board'); render(); renderLeads();
-  if (S.remote) { if (S.hasAdminKey()) refresh().then(openFromHash); else login(); } else openFromHash();
+  // Telegram orqali kirish (mijoz kabineti bilan bir xil usul, lekin raqam xodimlar ro'yxatida bo'lishi shart)
+  let poll = null;
+  $('#tgLogin').addEventListener('click', async () => {
+    const w = window.open('', '_blank');
+    try {
+      const j = await S.api('login/start', { method: 'POST', body: { kind: 'staff' } });
+      if (w) w.location = j.url; else location.href = j.url;
+      $('#loginState').textContent = 'Telegram\'da "📱 Raqamni yuborish" tugmasini bosing. Kutilmoqda… (bir daqiqagacha vaqt olishi mumkin)';
+      clearInterval(poll);
+      const until = Date.now() + 14 * 60e3;
+      poll = setInterval(async () => {
+        if (Date.now() > until) { clearInterval(poll); $('#loginState').textContent = "Vaqt tugadi. Qaytadan urinib ko'ring."; return; }
+        try {
+          const c = await S.api('login/check?nonce=' + encodeURIComponent(j.nonce));
+          if (c.token) { clearInterval(poll); S.clearAdmin(); S.setStaffToken(c.token); enter(); }
+        } catch (e) {
+          if (e.status === 403) { clearInterval(poll); $('#loginState').textContent = e.message + '. Administratorga murojaat qiling.'; }
+          else if (e.status === 410) { clearInterval(poll); $('#loginState').textContent = 'Havola eskirdi. Qaytadan bosing.'; }
+        }
+      }, 2500);
+    } catch (e) { if (w) w.close(); $('#loginState').textContent = 'Xatolik: ' + e.message; }
+  });
+  $('#loginForm').addEventListener('submit', e => {
+    e.preventDefault(); S.clearAdmin(); S.setAdminKey(e.target.key.value); e.target.reset(); enter();
+  });
+  $('#logoutBtn').addEventListener('click', e => {
+    e.preventDefault();
+    S.api('admin/logout', { method: 'POST' }).catch(() => { }).then(() => { S.clearAdmin(); S.saveOrders([]); S.saveLeads([]); showLogin('Chiqdingiz.'); });
+  });
+  $('#setupBtn').addEventListener('click', () => S.api('admin/setup', { method: 'POST' }).then(j => {
+    $('#botMsg').textContent = !j.ok ? "Telegram'ga ulanib bo'lmadi (bot tokenini tekshiring)."
+      : `Bot @${j.bot} tayyor${j.chat ? ' (guruh allaqachon ulangan)' : ''}. Guruhni ulash yoki almashtirish uchun guruhda shuni yozing (1 soat amal qiladi):  /ulash ${j.code}`;
+  }).catch(fail));
+  $('#testBtn').addEventListener('click', () => S.api('admin/test', { method: 'POST' }).then(j => {
+    $('#botMsg').textContent = j.chat ? 'Sinov xabari yuborildi — guruhni tekshiring.' : 'Guruh hali ulanmagan: guruhda /ulash deb yozing.';
+  }).catch(fail));
+  setInterval(() => { if (!$('#app').hidden && !document.querySelector('dialog[open]')) refresh(); }, 60000);
+
+  if (!S.remote) {
+    $('#note').textContent = 'Sinov rejimi: server ulanmagan, buyurtmalar faqat shu brauzerda saqlanadi.';
+    $('#loginBox').hidden = true; $('#app').hidden = false; $('#staffNav').hidden = false;
+    tab('board'); render(); renderLeads(); openFromHash();
+  } else {
+    $('#note').innerHTML = 'Buyurtmalar serverda saqlanadi va Telegram guruhiga yuboriladi. <button class="btn btn-line" id="syncBtn" type="button">Yangilash</button>';
+    $('#syncBtn').addEventListener('click', refresh);
+    if (S.hasAdminKey()) enter(); else showLogin();
+  }
 })();

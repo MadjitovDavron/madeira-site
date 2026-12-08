@@ -70,11 +70,14 @@
   }
 
   // ---- Server (C.apiUrl) ----
-  const KEY_ADMIN = 'madeira.adminKey';
+  const KEY_ADMIN = 'madeira.adminKey', KEY_STAFF = 'madeira.staff';
   const remote = !!C.apiUrl;
   async function api(path, opt = {}) {
     const h = { 'Content-Type': 'application/json' };
-    if (path.indexOf('admin/') === 0) h['X-Admin-Key'] = localStorage.getItem(KEY_ADMIN) || '';
+    if (path.indexOf('admin/') === 0) {
+      if (localStorage.getItem(KEY_STAFF)) h['X-Staff'] = localStorage.getItem(KEY_STAFF);
+      if (localStorage.getItem(KEY_ADMIN)) h['X-Admin-Key'] = localStorage.getItem(KEY_ADMIN);
+    }
     const r = await fetch(C.apiUrl.replace(/\/$/, '') + '/api/' + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
@@ -93,16 +96,18 @@
     return sent;
   }
   // ERP: serverdan yangilash
-  async function syncAdmin() {
-    const [o, l] = await Promise.all([api('admin/orders'), api('admin/leads')]);
+  async function syncAdmin(withLeads = true) {
+    const [o, l] = await Promise.all([api('admin/orders'), withLeads ? api('admin/leads') : Promise.resolve([])]);
     saveOrders(o); saveLeads(l);
   }
   const setAdminKey = k => localStorage.setItem(KEY_ADMIN, k);
-  const hasAdminKey = () => !!localStorage.getItem(KEY_ADMIN);
+  const setStaffToken = t => localStorage.setItem(KEY_STAFF, t);
+  const hasAdminKey = () => !!(localStorage.getItem(KEY_ADMIN) || localStorage.getItem(KEY_STAFF));
+  const clearAdmin = () => { localStorage.removeItem(KEY_ADMIN); localStorage.removeItem(KEY_STAFF); };
 
   const fmt =(n, d = 0) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
   window.MadeiraStore = { prices, savePrices, usdRate, orders, saveOrders, addOrder, leads, saveLeads, addLead, me, favs, toggleFav, fmt, esc,
-    remote, api, submitOrder, submitLead, syncAdmin, setAdminKey, hasAdminKey };
+    remote, api, submitOrder, submitLead, syncAdmin, setAdminKey, setStaffToken, hasAdminKey, clearAdmin };
 })();

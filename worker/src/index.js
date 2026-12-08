@@ -15,8 +15,8 @@ export default {
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
     const cors = {
       'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : (allowed[0] || '*'),
-      'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type,X-Admin-Key,X-Session',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,X-Admin-Key,X-Session,X-Staff',
       'Vary': 'Origin'
     };
     const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
@@ -33,16 +33,25 @@ export default {
       if (url.pathname === '/api/login/start' && req.method === 'POST') {
         if (!allowedOrigin(origin, allowed)) return json({ error: 'origin' }, 403);
         if (await limited(env, req)) return json({ error: 'Juda tez-tez.' }, 429);
-        const nonce = rnd(12);
-        await env.DB.put('login:' + nonce, JSON.stringify({ state: 'new' }), { expirationTtl: 900 });
+        const b = await req.json().catch(() => ({}));
+        const nonce = rnd(12), kind = b && b.kind === 'staff' ? 'staff' : 'customer';
+        await env.DB.put('login:' + nonce, JSON.stringify({ state: 'new', kind }), { expirationTtl: 900 });
         return json({ nonce, url: `https://t.me/${await botName(env)}?start=login_${nonce}` });
       }
       if (url.pathname === '/api/login/check' && req.method === 'GET') {
         const nonce = str(url.searchParams.get('nonce'), 40), key = 'login:' + nonce;
         const l = JSON.parse(await env.DB.get(key) || 'null');
         if (!l) return json({ error: 'Muddati o\'tdi' }, 410);
+        if (l.state === 'denied') { await env.DB.delete(key); return json({ error: "Bu raqam xodimlar ro'yxatida yo'q" }, 403); }
         if (!l.phone9) return json({ wait: true });
         const token = rnd(24);
+        if (l.kind === 'staff') {
+          const s = JSON.parse(await env.DB.get('staff:' + l.phone9) || 'null');
+          await env.DB.delete(key);
+          if (!s) return json({ error: "Bu raqam xodimlar ro'yxatida yo'q" }, 403);
+          await env.DB.put('ssess:' + token, l.phone9, { expirationTtl: 14 * 86400 });
+          return json({ token, staff: { name: s.name, role: s.role } });
+        }
         await env.DB.put('sess:' + token, l.phone9, { expirationTtl: 30 * 86400 });
         await env.DB.delete(key);
         return json({ token, phone: '+998' + l.phone9 });
@@ -89,10 +98,45 @@ export default {
         return json({ ok: true, lead: l });
       }
 
-      // ---- yopiq: ERP (X-Admin-Key) ----
+      // ---- yopiq: xodimlar paneli (X-Staff — Telegram orqali kirgan xodim, X-Admin-Key — egasi) ----
       if (url.pathname.startsWith('/api/admin/')) {
-        if (!env.ADMIN_KEY || req.headers.get('X-Admin-Key') !== env.ADMIN_KEY) return json({ error: 'Parol noto\'g\'ri' }, 401);
+        const who = await staffAuth(env, req);
+        if (!who) return json({ error: 'Kirish kerak' }, 401);
         const p = url.pathname.slice('/api/admin/'.length);
+        const deny = () => json({ error: "Bu amal uchun huquqingiz yo'q" }, 403);
+        if (p === 'whoami' && req.method === 'GET') return json({ name: who.name, role: who.role, roleName: ROLES[who.role], owner: !!who.owner, can: rights(who.role) });
+        if (p === 'logout' && req.method === 'POST') { await env.DB.delete('ssess:' + str(req.headers.get('X-Staff'), 60)); return json({ ok: true }); }
+        if (p === 'orders' && req.method === 'GET') return json((await listAll(env, 'order:', true)).map(o => forRole(o, who.role)));
+        if (p.startsWith('order/') && req.method === 'PUT') {
+          const no = decodeURIComponent(p.slice(6)), key = 'order:' + no;
+          const o = JSON.parse(await env.DB.get(key) || 'null'); if (!o) return json({ error: 'Topilmadi' }, 404);
+          const b = await req.json(), r = rights(who.role);
+          if ((b.delete && !r.delete) || (b.paid !== undefined && !r.money)) return deny();
+          if (b.delete) { await env.DB.delete(key); return json({ ok: true }); }
+          if (Number.isInteger(b.stage) && b.stage >= 0 && b.stage < STAGES.length && b.stage !== o.stage) {
+            o.stage = b.stage; o.history.push({ stage: b.stage, at: new Date().toISOString(), by: who.name });
+            await notify(env, `🔧 ${esc(o.no)} — <b>${esc(STAGES[b.stage])}</b>\n${esc(o.customer.name)}, ${esc(o.items[0].model)} × ${o.items[0].qty}\n👷 ${esc(who.name)}`);
+            await notifyCustomer(env, o, `🚪 Buyurtma <b>${esc(o.no)}</b>: ${esc(STAGES[b.stage])}`);
+          }
+          if (typeof b.paid === 'number' && b.paid >= 0) o.paid = b.paid;
+          await env.DB.put(key, JSON.stringify(o));
+          return json({ ok: true, order: forRole(o, who.role) });
+        }
+        if ((p === 'leads' || p.startsWith('lead/')) && !rights(who.role).leads) return deny();
+        if ((p === 'setup' || p === 'test' || p.startsWith('staff')) && !rights(who.role).settings) return deny();
+        if (p === 'staff' && req.method === 'GET') {
+          const list = await listAll(env, 'staff:', false);
+          return json(list.map(s => ({ ...s, roleName: ROLES[s.role] })));
+        }
+        if (p === 'staff' && req.method === 'POST') {
+          const b = await req.json(), p9 = phone9(b.phone);
+          if (!p9 || !str(b.name, 60) || !ROLES[b.role]) return json({ error: "Ism, telefon va lavozim kerak" }, 400);
+          const old = JSON.parse(await env.DB.get('staff:' + p9) || 'null');
+          const s = { phone: '+998' + p9, name: str(b.name, 60), role: b.role, created: (old && old.created) || new Date().toISOString() };
+          await env.DB.put('staff:' + p9, JSON.stringify(s));
+          return json({ ok: true, staff: s });
+        }
+        if (p.startsWith('staff/') && req.method === 'DELETE') { await env.DB.delete('staff:' + phone9(decodeURIComponent(p.slice(6)))); return json({ ok: true }); }
         if (p === 'setup' && req.method === 'POST') {
           // Telegram'ga webhook manzilini aytamiz (tokenni server o'zi ishlatadi) va guruhni ulash kodini beramiz
           const r = await tg(env, 'setWebhook', { url: url.origin + '/tg/' + env.HOOK_PATH, allowed_updates: ['message', 'channel_post'] });
@@ -102,22 +146,7 @@ export default {
           return json({ ok: (await r.json()).ok, bot: await botName(env), chat: !!(await env.DB.get('cfg:chat')), code });
         }
         if (p === 'test' && req.method === 'POST') { await notify(env, '🔔 Sinov xabari: MADEIRA serveri ishlayapti.'); return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')) }); }
-        if (p === 'orders' && req.method === 'GET') return json(await listAll(env, 'order:', true));
         if (p === 'leads' && req.method === 'GET') return json(await listAll(env, 'lead:', true));
-        if (p.startsWith('order/') && req.method === 'PUT') {
-          const no = decodeURIComponent(p.slice(6)), key = 'order:' + no;
-          const o = JSON.parse(await env.DB.get(key) || 'null'); if (!o) return json({ error: 'Topilmadi' }, 404);
-          const b = await req.json();
-          if (b.delete) { await env.DB.delete(key); return json({ ok: true }); }
-          if (Number.isInteger(b.stage) && b.stage >= 0 && b.stage < STAGES.length && b.stage !== o.stage) {
-            o.stage = b.stage; o.history.push({ stage: b.stage, at: new Date().toISOString() });
-            await notify(env, `🔧 ${esc(o.no)} — <b>${esc(STAGES[b.stage])}</b>\n${esc(o.customer.name)}, ${esc(o.items[0].model)} × ${o.items[0].qty}`);
-            await notifyCustomer(env, o, `🚪 Buyurtma <b>${esc(o.no)}</b>: ${esc(STAGES[b.stage])}`);
-          }
-          if (typeof b.paid === 'number' && b.paid >= 0) o.paid = b.paid;
-          await env.DB.put(key, JSON.stringify(o));
-          return json({ ok: true, order: o });
-        }
         if (p.startsWith('lead/') && req.method === 'PUT') {
           const id = decodeURIComponent(p.slice(5));
           const list = await env.DB.list({ prefix: 'lead:' });
@@ -158,6 +187,7 @@ async function onTelegram(env, u) {
       const nonce = arg.slice(6), l = await env.DB.get('login:' + nonce);
       if (l) await env.DB.put('tglogin:' + m.from.id, nonce, { expirationTtl: 900 });
       else { await reply("Kirish havolasining muddati o'tgan. Saytda qaytadan \"Telegram orqali kirish\" ni bosing."); return; }
+      if (JSON.parse(l).kind === 'staff') { await reply("MADEIRA <b>xodimlar paneli</b>ga kirish uchun pastdagi <b>📱 Raqamni yuborish</b> tugmasini bosing.", contactKb); return; }
     }
     await reply("Assalomu alaykum! MADEIRA kabinetiga kirish uchun pastdagi <b>📱 Raqamni yuborish</b> tugmasini bosing. Buyurtmangiz holati haqida shu yerga xabar beramiz.", contactKb);
     return;
@@ -166,9 +196,17 @@ async function onTelegram(env, u) {
     if (m.contact.user_id !== m.from.id) { await reply("Iltimos, o'zingizning raqamingizni tugma orqali yuboring.", contactKb); return; }
     const p9 = phone9(m.contact.phone_number);
     if (!p9) { await reply("Raqamni aniqlab bo'lmadi."); return; }
-    await env.DB.put('tgcust:' + p9, String(chat.id));
     const nonce = await env.DB.get('tglogin:' + m.from.id);
-    if (nonce && await env.DB.get('login:' + nonce)) {
+    const lg = nonce && JSON.parse(await env.DB.get('login:' + nonce) || 'null');
+    if (lg && lg.kind === 'staff') {
+      await env.DB.delete('tglogin:' + m.from.id);
+      const st = await env.DB.get('staff:' + p9);
+      await env.DB.put('login:' + nonce, JSON.stringify(st ? { state: 'ok', kind: 'staff', phone9: p9 } : { state: 'denied', kind: 'staff' }), { expirationTtl: 900 });
+      await reply(st ? '✅ Tasdiqlandi. Xodimlar paneliga qayting.' : "⛔ Bu raqam xodimlar ro'yxatida yo'q. Administratorga murojaat qiling.", { reply_markup: { remove_keyboard: true } });
+      return;
+    }
+    await env.DB.put('tgcust:' + p9, String(chat.id));
+    if (lg) {
       await env.DB.put('login:' + nonce, JSON.stringify({ state: 'ok', phone9: p9 }), { expirationTtl: 900 });
       await env.DB.delete('tglogin:' + m.from.id);
       await reply('✅ Raqamingiz tasdiqlandi. Saytga qayting — kabinet ochiladi.', { reply_markup: { remove_keyboard: true } });
@@ -178,6 +216,25 @@ async function onTelegram(env, u) {
     return;
   }
   await reply("Kabinetga kirish uchun saytdagi \"Kabinet\" bo'limidan foydalaning yoki raqamingizni yuboring.", contactKb);
+}
+
+const ROLES = { admin: 'Administrator', menejer: 'Menejer', usta: 'Sex ustasi' };
+function rights(role) {
+  return { leads: role !== 'usta', money: role !== 'usta', delete: role === 'admin', settings: role === 'admin' };
+}
+async function staffAuth(env, req) {
+  const key = req.headers.get('X-Admin-Key');
+  if (key && env.ADMIN_KEY && key === env.ADMIN_KEY) return { role: 'admin', name: 'Egasi', owner: true };
+  const t = str(req.headers.get('X-Staff'), 60); if (!t) return null;
+  const p9 = await env.DB.get('ssess:' + t); if (!p9) return null;
+  const s = JSON.parse(await env.DB.get('staff:' + p9) || 'null');   // xodim o'chirilsa, kirishi darhol yopiladi
+  return s && ROLES[s.role] ? s : null;
+}
+// Sex ustasiga mijozning telefoni, manzili va pul ma'lumotlari ko'rsatilmaydi
+function forRole(o, role) {
+  if (role !== 'usta') return o;
+  const { priceUsd, rate, paid, ...rest } = o;
+  return { ...rest, customer: { name: o.customer.name } };
 }
 
 async function notifyCustomer(env, o, html) {
@@ -235,7 +292,7 @@ function orderText(o, env) {
 🚪 №${esc(it.model)}${it.glass ? ' (oynali)' : ''}, ${it.qty} dona
 Proyom ${it.w}×${it.h} mm, devor ${it.wall} mm${c.leafW ? `\nPolotno ${c.leafW}×${c.leafH} mm` : ''}
 ${it.leaves === 2 ? 'Ikki tabaqali, ' : ''}${it.swing === 'tashqari' ? 'tashqariga' : 'ichkariga'}, naves ${it.hingeSide === 'ong' ? "o'ngda" : 'chapda'}
-${[it.finish && 'Qoplama: ' + it.finish, it.lock && 'Qulf: ' + it.lock, it.hinge && 'Naves: ' + it.hinge, it.install && "O'rnatish kerak"].filter(Boolean).map(esc).join('\n')}${som ? `\n💰 ${som.toLocaleString('ru-RU')} so'm` : ''}${o.note ? '\n💬 ' + esc(o.note) : ''}${site ? `\n<a href="${site}/orders.html#${o.no}">ERP'da ochish</a>` : ''}`;
+${[it.finish && 'Qoplama: ' + it.finish, it.lock && 'Qulf: ' + it.lock, it.hinge && 'Naves: ' + it.hinge, it.install && "O'rnatish kerak"].filter(Boolean).map(esc).join('\n')}${som ? `\n💰 ${som.toLocaleString('ru-RU')} so'm` : ''}${o.note ? '\n💬 ' + esc(o.note) : ''}${site ? `\n<a href="${site}/admin.html#${o.no}">ERP'da ochish</a>` : ''}`;
 }
 
 async function nextNo(env) {

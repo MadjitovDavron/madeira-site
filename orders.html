@@ -2,74 +2,9 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Buyurtmalar — MADEIRA ERP</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/erp.css">
+<meta name="robots" content="noindex, nofollow">
+<title>MADEIRA</title>
+<script>location.replace('admin.html' + location.hash);</script>
 </head>
-<body>
-<header class="top">
-  <div class="wrap top-in">
-    <a href="index.html" class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span></a>
-    <nav>
-      <a href="#" data-tab="board" class="tab">Sex bosqichlari</a>
-      <a href="#" data-tab="list" class="tab">Buyurtmalar ro'yxati</a>
-      <a href="#" data-tab="leads" class="tab">Murojaatlar <span id="leadsN"></span></a>
-      <a href="#" data-tab="settings" class="tab">Narxlar</a>
-      <a href="index.html">Saytga qaytish</a>
-    </nav>
-  </div>
-</header>
-<main class="wrap erp">
-  <div class="demo-note">Sinov rejimi: buyurtmalar faqat shu brauzerda saqlanadi. Keyingi bosqichda ular serverga va 1C ga ulanadi.</div>
-  <div class="kpis" id="kpis"></div>
-
-  <section data-pane="board">
-    <div class="board" id="board"></div>
-  </section>
-
-  <section data-pane="list" hidden>
-    <div class="list-tools"><input type="search" id="q" placeholder="Raqam, ism yoki telefon"></div>
-    <table class="tbl" id="tbl"></table>
-  </section>
-
-  <section data-pane="leads" hidden>
-    <p class="small">"Narxni ko'rish" va "Qayta qo'ng'iroq" tugmalari orqali telefon qoldirgan mijozlar. Qo'ng'iroq qilgach, "Bog'lanildi" ni belgilang.</p>
-    <table class="tbl" id="leadsTbl"></table>
-  </section>
-
-  <section data-pane="settings" hidden>
-    <div class="prices" id="botBox" hidden>
-      <h3>Telegram bot</h3>
-      <p class="small">1) "Botni ulash" ni bosing. 2) Botni Telegram guruhiga qo'shing va guruhda chiqqan kod bilan <b>/ulash KOD</b> deb yozing. 3) "Sinov xabari" bilan tekshiring.</p>
-      <button class="btn btn-gold" id="setupBtn" type="button">Botni ulash</button>
-      <button class="btn btn-line" id="testBtn" type="button">Sinov xabari</button>
-      <p id="botMsg" class="small"></p>
-    </div>
-    <div class="prices">
-      <h3>Joriy prays</h3>
-      <p class="small">Manba: "Прайс" varag'i. Narxni o'zgartirish uchun <code>js/config.js</code> faylidagi <code>prices</code> qismini tahrirlang va saytni qayta yuklang (GitHub'ga push).</p>
-      <div id="pgrid"></div>
-    </div>
-  </section>
-</main>
-
-<dialog id="ordDlg"><div class="order-form" id="ordBody"></div></dialog>
-<div id="labels"></div>
-<dialog id="loginDlg">
-  <form id="loginForm" class="order-form">
-    <h3>ERP'ga kirish</h3>
-    <p class="small" id="loginMsg"></p>
-    <label>ERP paroli <input name="key" type="password" required autocomplete="current-password"></label>
-    <div class="dlg-btns"><button class="btn btn-gold">Kirish</button></div>
-  </form>
-</dialog>
-
-<script src="js/vendor/qrcode.js"></script>
-<script src="js/config.js"></script>
-<script src="js/store.js"></script>
-<script src="js/door.js"></script>
-<script src="js/orders.js"></script>
-</body>
+<body><a href="admin.html">Xodimlar paneli</a></body>
 </html>

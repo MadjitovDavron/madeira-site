@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Xodimlar paneli — MADEIRA</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/erp.css">
+</head>
+<body class="staff">
+<header class="top staff-top">
+  <div class="wrap top-in">
+    <span class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span><span class="staff-badge">Xodimlar paneli</span></span>
+    <nav id="staffNav" hidden>
+      <a href="#" data-tab="board" class="tab">Sex bosqichlari</a>
+      <a href="#" data-tab="list" class="tab">Buyurtmalar</a>
+      <a href="#" data-tab="leads" class="tab" data-need="leads">Murojaatlar <span id="leadsN"></span></a>
+      <a href="#" data-tab="staff" class="tab" data-need="settings">Xodimlar</a>
+      <a href="#" data-tab="settings" class="tab" data-need="settings">Sozlamalar</a>
+      <span class="who" id="who"></span>
+      <a href="#" id="logoutBtn">Chiqish</a>
+    </nav>
+  </div>
+</header>
+
+<!-- kirish -->
+<main class="wrap staff-login" id="loginBox" hidden>
+  <div class="card-box">
+    <h1>Xodimlar paneli</h1>
+    <p>Faqat MADEIRA xodimlari uchun. Kirish Telegram orqali: raqamingiz xodimlar ro'yxatida bo'lishi kerak (ro'yxatni administrator yuritadi).</p>
+    <button class="btn btn-gold wide" id="tgLogin" type="button">Telegram orqali kirish</button>
+    <p class="small" id="loginState"></p>
+    <details class="owner">
+      <summary>Egasi uchun: parol bilan kirish</summary>
+      <form id="loginForm">
+        <label>Parol <input name="key" type="password" required autocomplete="current-password"></label>
+        <button class="btn btn-line">Kirish</button>
+      </form>
+    </details>
+    <p class="small"><a href="kabinet.html">Mijozmisiz? Shaxsiy kabinetga o'ting →</a></p>
+  </div>
+</main>
+
+<main class="wrap erp" id="app" hidden>
+  <div class="demo-note" id="note"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <section data-pane="board">
+    <div class="board" id="board"></div>
+  </section>
+
+  <section data-pane="list" hidden>
+    <div class="list-tools"><input type="search" id="q" placeholder="Raqam, ism yoki telefon"></div>
+    <table class="tbl" id="tbl"></table>
+  </section>
+
+  <section data-pane="leads" hidden>
+    <p class="small">"Narxni ko'rish" va "Qayta qo'ng'iroq" tugmalari orqali telefon qoldirgan mijozlar. Qo'ng'iroq qilgach, "Bog'lanildi" ni belgilang.</p>
+    <table class="tbl" id="leadsTbl"></table>
+  </section>
+
+  <section data-pane="staff" hidden>
+    <div class="prices">
+      <h3>Xodimlar</h3>
+      <p class="small">Xodim panelga o'z Telegram raqami bilan kiradi. <b>Administrator</b> — hammasi; <b>Menejer</b> — buyurtmalar, to'lovlar, murojaatlar; <b>Sex ustasi</b> — faqat bosqichlarni o'zgartiradi (mijoz telefoni va summalar ko'rinmaydi). Xodimni o'chirsangiz, uning kirishi darhol yopiladi.</p>
+      <form id="staffForm" class="staff-form">
+        <input name="name" placeholder="Ism" required maxlength="60">
+        <input name="phone" placeholder="+998 90 123 45 67" required inputmode="tel">
+        <select name="role"><option value="usta">Sex ustasi</option><option value="menejer">Menejer</option><option value="admin">Administrator</option></select>
+        <button class="btn btn-gold">Qo'shish</button>
+      </form>
+      <table class="tbl" id="staffTbl"></table>
+    </div>
+  </section>
+
+  <section data-pane="settings" hidden>
+    <div class="prices" id="botBox">
+      <h3>Telegram bot</h3>
+      <p class="small">1) "Botni ulash" ni bosing. 2) Botni Telegram guruhiga qo'shing va guruhda chiqqan kod bilan <b>/ulash KOD</b> deb yozing. 3) "Sinov xabari" bilan tekshiring.</p>
+      <button class="btn btn-gold" id="setupBtn" type="button">Botni ulash</button>
+      <button class="btn btn-line" id="testBtn" type="button">Sinov xabari</button>
+      <p id="botMsg" class="small"></p>
+    </div>
+    <div class="prices">
+      <h3>Joriy prays</h3>
+      <p class="small">Manba: "Прайс" varag'i. Narxni o'zgartirish uchun <code>js/config.js</code> faylidagi <code>prices</code> qismini tahrirlang va saytni qayta yuklang (GitHub'ga push).</p>
+      <div id="pgrid"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="ordDlg"><div class="order-form" id="ordBody"></div></dialog>
+<div id="labels"></div>
+
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/door.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
