@@ -34,7 +34,7 @@ export default {
         return new Response('ok');
       }
 
-      if (url.pathname === '/api/health') return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')) });
+      if (url.pathname === '/api/health') return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')), tgError: (await env.DB.get('cfg:lastError')) || null });
 
       // ---- ochiq: sayt ----
       if (url.pathname === '/api/order' && req.method === 'POST') {
@@ -175,8 +175,18 @@ async function limited(env, req) {
 
 async function notify(env, html) {
   const chat = await env.DB.get('cfg:chat');
-  if (!chat || !env.BOT_TOKEN) return;
-  await tg(env, 'sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', disable_web_page_preview: true });
+  if (!chat || !env.BOT_TOKEN) { await env.DB.put('cfg:lastError', !chat ? 'guruh ulanmagan' : 'BOT_TOKEN yo\'q'); return; }
+  const send = async id => (await tg(env, 'sendMessage', { chat_id: id, text: html, parse_mode: 'HTML', disable_web_page_preview: true })).json();
+  let r = await send(chat);
+  // Guruh supergroupga aylangan bo'lsa, yangi raqamga o'tamiz
+  const mig = r && r.parameters && r.parameters.migrate_to_chat_id;
+  if (!r.ok && mig) { await env.DB.put('cfg:chat', String(mig)); r = await send(mig); }
+  if (!r.ok) { // HTML xatosi bo'lsa, oddiy matn bilan qayta urinamiz
+    const plain = html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const r2 = await (await tg(env, 'sendMessage', { chat_id: mig || chat, text: plain })).json();
+    if (r2.ok) r = r2;
+  }
+  await env.DB.put('cfg:lastError', r.ok ? '' : String(r.description || 'nomaʼlum xato').slice(0, 200));
 }
 function tg(env, method, body) {
   return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
