@@ -68,3 +68,9 @@ body.staff{background:#f3efe9}
 .staff-form{display:grid;grid-template-columns:1fr 1fr 160px auto;gap:8px;margin:12px 0 16px}
 .staff-form input,.staff-form select{padding:9px 10px;border:1px solid var(--line);border-radius:6px;font:inherit}
 @media (max-width:760px){.staff-form{grid-template-columns:1fr}}
+.staff-top nav{margin-left:auto;white-space:nowrap}
+@media (max-width:960px){
+  .staff-top .top-in{height:auto;flex-wrap:wrap;gap:6px 16px;padding:10px 20px}
+  .staff-top nav{display:flex!important;width:100%;overflow-x:auto;margin-left:0;padding-bottom:4px}
+  .staff-top nav[hidden]{display:none!important}
+}
