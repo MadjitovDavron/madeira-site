@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MADEIRA — eshik va mebel fabrikasi, Samarqand</title>
+<meta name="description" content="Madeira: Prestij, Premium, Exclusive va Hi-Tech kolleksiyalaridagi 300 dan ortiq eshik modeli. O'lchamingizni kiriting — chizma va buyurtma bir daqiqada.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a href="#" class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span></a>
+    <nav>
+      <a href="#katalog">Katalog</a>
+      <a href="#konfigurator">O'lcham va chizma</a>
+      <a href="#jarayon">Qanday ishlaymiz</a>
+      <a href="#aloqa">Aloqa</a>
+      <a href="orders.html" class="nav-erp">Buyurtmalar (ERP)</a>
+    </nav>
+    <a class="btn btn-gold top-call" id="topCall" href="#">Qo'ng'iroq</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <p class="eyebrow">Samarqand · eshik va mebel fabrikasi</p>
+      <h1>Uyingizga mos eshik — <em>o'lchamingiz bo'yicha</em></h1>
+      <p class="lead">To'rt kolleksiyada 300 dan ortiq model. Proyom o'lchamini kiriting: eshik chizmasi, polotno o'lchami va buyurtma bir daqiqada tayyor.</p>
+      <div class="hero-btns">
+        <a href="#konfigurator" class="btn btn-gold">O'lchamni kiritish</a>
+        <a href="#katalog" class="btn btn-line">Katalogni ko'rish</a>
+      </div>
+    </div>
+    <div class="hero-doors" id="heroDoors"></div>
+  </div>
+</section>
+
+<section class="wrap section" id="kolleksiyalar">
+  <h2>Kolleksiyalar</h2>
+  <div class="cols" id="colCards"></div>
+</section>
+
+<section class="section alt" id="katalog">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Katalog</h2>
+      <div class="filters">
+        <div class="chips" id="colFilter"></div>
+        <input type="search" id="codeSearch" placeholder="Model kodi, masalan P045">
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="more"><button class="btn btn-line" id="moreBtn">Yana ko'rsatish</button></div>
+  </div>
+</section>
+
+<section class="wrap section" id="konfigurator">
+  <h2>O'lcham va chizma</h2>
+  <p class="sub">Proyom — devordagi teshik o'lchami (eshik qutisiz). Chizma va polotno o'lchami avtomatik hisoblanadi; aniq o'lchamni usta zamerda tasdiqlaydi.</p>
+  <div class="cfg">
+    <form class="cfg-form" id="cfgForm" autocomplete="off">
+      <fieldset>
+        <legend>1. Model</legend>
+        <div class="model-pick">
+          <img id="pickImg" alt="Tanlangan model">
+          <div>
+            <label>Kolleksiya <select name="col" id="fCol"></select></label>
+            <label>Model kodi <input name="model" id="fModel" list="modelList" required></label>
+            <datalist id="modelList"></datalist>
+            <a href="#katalog" class="small">Katalogdan tanlash</a>
+          </div>
+        </div>
+        <label>Rang
+          <div class="swatches" id="swatches"></div>
+        </label>
+        <label class="check"><input type="checkbox" name="glass"> Oynali</label>
+      </fieldset>
+      <fieldset>
+        <legend>2. Proyom o'lchami, mm</legend>
+        <div class="row3">
+          <label>Balandlik <input type="number" name="h" value="2060" min="1500" max="3000" step="5" required></label>
+          <label>En <input type="number" name="w" value="800" min="400" max="2400" step="5" required></label>
+          <label>Devor qalinligi <input type="number" name="wall" value="120" min="40" max="600" step="5" required></label>
+        </div>
+        <div class="row3">
+          <label>Tabaqa
+            <select name="leaves"><option value="1">Bir tabaqali</option><option value="2">Ikki tabaqali</option></select></label>
+          <label>Naveslar
+            <select name="hingeSide"><option value="chap">Chap tomonda</option><option value="ong">O'ng tomonda</option></select></label>
+          <label>Ochilishi
+            <select name="swing"><option value="ichkari">Ichkariga</option><option value="tashqari">Tashqariga</option></select></label>
+        </div>
+        <label>Soni <input type="number" name="qty" value="1" min="1" max="200"></label>
+      </fieldset>
+      <fieldset>
+        <legend>3. Qo'shimchalar</legend>
+        <div class="checks">
+          <label>Nalichnik <select name="nal"><option value="2">Ikki tomonga</option><option value="1">Bir tomonga</option><option value="0">Kerak emas</option></select></label>
+          <label class="check"><input type="checkbox" name="dobor" checked> Dobor (devor qalin bo'lsa)</label>
+          <label class="check"><input type="checkbox" name="lock" checked> Qulf</label>
+          <label class="check"><input type="checkbox" name="handle" checked> Ruchka</label>
+          <label class="check"><input type="checkbox" name="hinges" checked> Naves</label>
+          <label class="check"><input type="checkbox" name="install"> O'rnatib berish</label>
+        </div>
+      </fieldset>
+    </form>
+    <div class="cfg-out">
+      <div class="drawing" id="drawing"></div>
+      <div class="warn" id="warn"></div>
+      <table class="spec" id="spec"></table>
+      <div class="price" id="price"></div>
+      <button class="btn btn-gold wide" id="toOrder">Buyurtma berish</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="orderDlg">
+  <form method="dialog" id="orderForm" class="order-form">
+    <h3>Buyurtma</h3>
+    <p class="small" id="orderSummary"></p>
+    <label>Ismingiz <input name="name" required maxlength="80"></label>
+    <label>Telefon <input name="phone" type="tel" required placeholder="+998 __ ___ __ __" maxlength="20"></label>
+    <label>Manzil (zamer va yetkazish uchun) <input name="address" maxlength="160"></label>
+    <label>Izoh <textarea name="note" rows="2" maxlength="400"></textarea></label>
+    <div class="dlg-btns">
+      <button value="cancel" class="btn btn-line" formnovalidate>Bekor qilish</button>
+      <button value="ok" class="btn btn-gold" id="orderOk">Yuborish</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="doneDlg">
+  <div class="order-form">
+    <h3>Buyurtma qabul qilindi</h3>
+    <p id="doneText"></p>
+    <div class="dlg-btns">
+      <button class="btn btn-line" id="printBtn">Chop etish / PDF</button>
+      <a class="btn btn-gold" id="tgShare" target="_blank" rel="noopener">Telegramda yuborish</a>
+      <button class="btn btn-line" id="doneClose">Yopish</button>
+    </div>
+  </div>
+</dialog>
+
+<section class="section alt" id="jarayon">
+  <div class="wrap">
+    <h2>Qanday ishlaymiz</h2>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</section>
+
+<section class="wrap section" id="aloqa">
+  <h2>Aloqa</h2>
+  <div class="contact">
+    <div>
+      <p class="big"><a id="cPhone" href="#"></a></p>
+      <p>Samarqand · eshik va mebel fabrikasi</p>
+      <p><a id="cInsta" target="_blank" rel="noopener">Instagram: @madeira_doors</a><br><a id="cTg" target="_blank" rel="noopener">Telegram: @Madeira_doors</a></p>
+    </div>
+    <div class="contact-note">
+      <h3>Oshxona va boshqa mebellar</h3>
+      <p>Fabrikamiz oshxona mebellari va buyurtma asosida boshqa mebellarni ham ishlab chiqaradi. O'lcham va loyihani telefon orqali kelishamiz.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot"><div class="wrap">© <span id="year"></span> MADEIRA · Samarqand</div></footer>
+
+<div id="printArea" class="print-only"></div>
+
+<script src="js/config.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/store.js"></script>
+<script src="js/door.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

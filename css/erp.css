@@ -1,0 +1,32 @@
+.erp{padding:24px 20px 60px}
+.top nav{display:flex}
+.tab.on{color:var(--gold2)}
+.demo-note{background:#fff4e5;border-left:3px solid #e3a008;padding:10px 14px;border-radius:6px;font-size:14px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.kpi b{display:block;font:700 26px Georgia,serif;color:var(--wine)}
+.kpi span{font-size:13px;color:var(--mut)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px}
+.lane{background:#efe6d8;border-radius:var(--r);padding:10px;min-height:300px}
+.lane h4{margin:0 0 8px;font:600 13px system-ui;color:var(--wine);display:flex;justify-content:space-between}
+.lane h4 span{background:var(--wine);color:#fff;border-radius:999px;padding:0 8px}
+.ocard{background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;display:flex;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08);border-left:4px solid var(--gold)}
+.ocard.late{border-left-color:var(--bad)}
+.ocard img{width:34px;height:60px;object-fit:contain;background:var(--wine);border-radius:4px}
+.ocard b{font-size:13px}.ocard div{font-size:12px;color:var(--mut);line-height:1.35}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r);overflow:hidden;font-size:14px}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid #f0e8dc;text-align:left}
+.tbl th{background:var(--wine);color:#fff;font-weight:600}
+.tbl tr{cursor:pointer}.tbl tbody tr:hover{background:#fbf7f1}
+.list-tools{margin-bottom:12px;max-width:340px}
+.prices{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;max-width:760px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;margin:12px 0 16px}
+.pgrid label{font-size:13px;color:var(--mut)}
+.stage-line{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.stage-line button{border:1px solid var(--line);background:#fff;border-radius:999px;font-size:12px;padding:4px 10px;cursor:pointer}
+.stage-line button.done{background:#e8dcc8}
+.stage-line button.cur{background:var(--wine);color:#fff;border-color:var(--wine)}
+.hist{font-size:12px;color:var(--mut);margin:0;padding-left:18px}
+#ordDlg{max-width:640px}
+#ordBody svg{max-height:340px;width:100%}
+@media (max-width:760px){.kpis,.pgrid{grid-template-columns:1fr 1fr}}

@@ -1,0 +1,185 @@
+// Eshik hisob-kitobi va chizmasi (SVG). Hamma o'lchamlar mm da.
+(function () {
+  const C = window.MADEIRA_CONFIG;
+
+  function calc(p, prices) {
+    const R = C.rules, out = { warn: [], missing: [] };
+    const w = +p.w, h = +p.h, wall = +p.wall, leaves = +p.leaves || 1;
+    out.frameW = w - 2 * R.mountGap;
+    out.frameH = h - R.mountGap;
+    const inner = out.frameW - 2 * R.frameWidth - 2 * R.leafGapSide;
+    out.leafW = leaves === 2 ? Math.round((inner - R.leafGapSide) / 2) : Math.round(inner);
+    out.leafH = Math.round(out.frameH - R.frameWidth - R.leafGapTop - R.leafGapFloor);
+    out.nalW = out.frameW + 2 * (R.nalichnikWidth - R.nalichnikOverlap);
+    out.nalH = out.frameH + R.nalichnikWidth - R.nalichnikOverlap;
+    out.dobor = Math.max(0, wall - R.frameDepth);
+    out.doborLen = out.dobor > 0 ? (2 * h + w) / 1000 : 0;
+    out.area = w * h / 1e6;
+
+    if (leaves === 1 && (w < R.minW || w > R.maxW)) out.warn.push(`Bir tabaqali eshik uchun proyom eni ${R.minW}–${R.maxW} mm bo'lishi kerak. Kengroq bo'lsa, ikki tabaqalini tanlang.`);
+    if (leaves === 2 && (w < R.minW2 || w > R.maxW2)) out.warn.push(`Ikki tabaqali eshik uchun proyom eni ${R.minW2}–${R.maxW2} mm.`);
+    if (h < R.minH || h > R.maxH) out.warn.push(`Proyom balandligi ${R.minH}–${R.maxH} mm oralig'ida bo'lishi kerak.`);
+    if (wall < 50 || wall > 500) out.warn.push("Devor qalinligini tekshiring (odatda 80–250 mm).");
+    out.nonStd = leaves === 1 && (!R.stdW.some(s => Math.abs(s - out.leafW) <= 10) || Math.abs(out.leafH - R.stdH) > 10);
+    if (out.nonStd) out.warn.push(`Nostandart o'lcham: polotno ${out.leafW}×${out.leafH} mm. Standart: ${R.stdW.join('/')}×${R.stdH}. Ustama qo'shiladi.`);
+
+    // Narx (USD, 1 eshik)
+    const P = prices, qty = Math.max(1, +p.qty || 1);
+    let sum = 0;
+    const add = (name, val, mult = 1) => { if (val === null || val === undefined || isNaN(val)) out.missing.push(name); else sum += val * mult; };
+    const base = P.perM2[p.col];
+    if (base === null || base === undefined) { out.priceUsd = null; out.missing.unshift('asosiy narx (kv.m)'); }
+    else {
+      sum = out.area * base * (out.nonStd ? 1 + (P.nonStandardPct || 0) / 100 : 1);
+      if (p.glass) add('oyna', P.glassPerDoor);
+      if (+p.nal > 0) add('nalichnik', P.nalichnikSet, +p.nal);
+      if (out.dobor > 0 && p.dobor) add('dobor', P.doborPerM, out.doborLen * (+p.nal === 2 ? 1 : 1));
+      if (p.lock) add('qulf', P.lock);
+      if (p.handle) add('ruchka', P.handle, leaves === 2 ? 2 : 1);
+      if (p.hinges) add('naves', P.hinges, leaves);
+      if (p.install) add("o'rnatish", P.install);
+      out.priceUsdOne = sum;
+      out.priceUsd = sum * qty * (1 - (+p.discount || 0) / 100);
+    }
+    return out;
+  }
+
+  // ---------- chizma ----------
+  function shade(hex, k) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)));
+    return '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function dim(x1, y1, x2, y2, label, off, vertical) {
+    // o'lcham chizig'i: nuqtalar orasida, off masofada
+    const s = 'stroke="#555" stroke-width="1"';
+    if (!vertical) {
+      const y = y1 + off;
+      return `<g class="dim"><line x1="${x1}" y1="${y1}" x2="${x1}" y2="${y + (off > 0 ? 6 : -6)}" ${s}/><line x1="${x2}" y1="${y2}" x2="${x2}" y2="${y + (off > 0 ? 6 : -6)}" ${s}/>` +
+        `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" ${s} marker-start="url(#ar)" marker-end="url(#ar)"/>` +
+        `<text x="${(x1 + x2) / 2}" y="${y - 5}" text-anchor="middle">${label}</text></g>`;
+    }
+    const x = x1 + off;
+    return `<g class="dim"><line x1="${x1}" y1="${y1}" x2="${x + (off > 0 ? 6 : -6)}" y2="${y1}" ${s}/><line x1="${x2}" y1="${y2}" x2="${x + (off > 0 ? 6 : -6)}" y2="${y2}" ${s}/>` +
+      `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" ${s} marker-start="url(#ar)" marker-end="url(#ar)"/>` +
+      `<text x="${x - 6}" y="${(y1 + y2) / 2}" text-anchor="middle" transform="rotate(-90 ${x - 6} ${(y1 + y2) / 2})">${label}</text></g>`;
+  }
+
+  function leafDecor(x, y, lw, lh, col, color, glass) {
+    const dark = shade(color, -0.35), light = shade(color, 0.18), gold = '#c9a24a';
+    const m = Math.max(10, lw * 0.13);
+    let g = '';
+    if (col === 'H') {
+      [0.3, 0.55, 0.8].forEach(t => { g += `<line x1="${x + 6}" y1="${y + lh * t}" x2="${x + lw - 6}" y2="${y + lh * t}" stroke="${dark}" stroke-width="1.2"/>`; });
+      if (glass) g += `<rect x="${x + lw * 0.42}" y="${y + lh * 0.08}" width="${lw * 0.16}" height="${lh * 0.62}" fill="url(#glass)" stroke="${dark}"/>`;
+      return g;
+    }
+    const topH = lh * 0.52, botY = y + m + topH + m * 0.8, botH = lh - (botY - y) - m;
+    const arch = col === 'P' || col === 'S';
+    const panel = (px, py, pw, ph, isGlass, archTop) => {
+      const r = archTop ? Math.min(pw / 2, ph * 0.18) : 0;
+      const d = archTop
+        ? `M${px} ${py + r} Q${px + pw / 2} ${py - r * 0.6} ${px + pw} ${py + r} L${px + pw} ${py + ph} L${px} ${py + ph} Z`
+        : `M${px} ${py} H${px + pw} V${py + ph} H${px} Z`;
+      let s = `<path d="${d}" fill="${isGlass ? 'url(#glass)' : light}" stroke="${dark}" stroke-width="1.5"/>`;
+      if (!isGlass) {
+        const i = Math.min(pw, ph) * 0.1;
+        s += `<rect x="${px + i}" y="${py + i + r}" width="${pw - 2 * i}" height="${ph - 2 * i - r}" fill="none" stroke="${dark}" stroke-opacity=".5"/>`;
+      }
+      if (col === 'S') s += `<path d="${d}" fill="none" stroke="${gold}" stroke-width="1" transform="translate(${pw * 0.04} ${ph * 0.03}) scale(.92)" transform-origin="${px + pw / 2} ${py + ph / 2}"/>`;
+      return s;
+    };
+    g += panel(x + m, y + m, lw - 2 * m, topH, glass, arch);
+    g += panel(x + m, botY, lw - 2 * m, botH, false, false);
+    if (col === 'S') g += `<circle cx="${x + lw / 2}" cy="${y + m + topH + m * 0.4}" r="${m * 0.28}" fill="${gold}"/>`;
+    return g;
+  }
+
+  function svg(p, r) {
+    const color = (C.colors.find(c => c.id === p.color) || C.colors[0]).hex;
+    const leaves = +p.leaves || 1;
+    const W = Math.max(r.nalW, +p.w + 200), H = r.nalH + 120;
+    const k = Math.min(420 / W, 560 / H);           // mm -> px
+    const ox = 90, oy = 50;
+    const cx = ox + 420 / 2;                          // markaz
+    const X = mm => cx + mm * k, Y = mm => oy + mm * k;   // X: markazdan, Y: tepadan (proyom tepasi = 60mm)
+    const top = 60;
+    const w = +p.w, h = +p.h;
+    let s = '';
+    // devor
+    s += `<rect x="${X(-W / 2)}" y="${Y(0)}" width="${W * k}" height="${(h + top) * k}" fill="url(#hatch)" stroke="#999"/>`;
+    s += `<rect x="${X(-w / 2)}" y="${Y(top)}" width="${w * k}" height="${h * k}" fill="#fff" stroke="#777" stroke-dasharray="4 3"/>`;
+    // nalichnik
+    if (+p.nal > 0) s += `<rect x="${X(-r.nalW / 2)}" y="${Y(top + h - r.frameH - (r.nalH - r.frameH))}" width="${r.nalW * k}" height="${r.nalH * k}" fill="${shade(color, -0.15)}" stroke="#333"/>`;
+    // korobka
+    const fy = top + C.rules.mountGap;
+    s += `<rect x="${X(-r.frameW / 2)}" y="${Y(fy)}" width="${r.frameW * k}" height="${r.frameH * k}" fill="${shade(color, -0.25)}" stroke="#222"/>`;
+    // polotno
+    const ly = fy + C.rules.frameWidth + C.rules.leafGapTop;
+    const handleRight = p.hingeSide === 'chap';
+    for (let i = 0; i < leaves; i++) {
+      const lx = leaves === 1 ? -r.leafW / 2 : (i === 0 ? -r.leafW - C.rules.leafGapSide / 2 : C.rules.leafGapSide / 2);
+      const x = X(lx), y = Y(ly), lw = r.leafW * k, lh = r.leafH * k;
+      s += `<rect x="${x}" y="${y}" width="${lw}" height="${lh}" fill="${color}" stroke="#111" stroke-width="1.2"/>`;
+      s += leafDecor(x, y, lw, lh, p.col, color, p.glass);
+      const hr = leaves === 1 ? handleRight : i === 0;
+      const hx = hr ? x + lw - lw * 0.1 : x + lw * 0.1;
+      const hy = y + lh * 0.5;
+      s += `<rect x="${hx - 3}" y="${hy - 9}" width="6" height="18" rx="2" fill="#c9a24a" stroke="#6d5420"/>`;
+      s += `<line x1="${hx}" y1="${hy}" x2="${hx + (hr ? -1 : 1) * 16}" y2="${hy}" stroke="#c9a24a" stroke-width="4" stroke-linecap="round"/>`;
+      // naveslar
+      const nx = hr ? x + 1 : x + lw - 4;
+      [0.12, 0.85].forEach(t => { s += `<rect x="${nx}" y="${y + lh * t}" width="3" height="12" fill="#888"/>`; });
+    }
+    // o'lchamlar
+    s += dim(X(-w / 2), Y(top + h), X(w / 2), Y(top + h), `proyom ${w}`, 28, false);
+    s += dim(X(-w / 2), Y(top), X(-w / 2), Y(top + h), `proyom ${h}`, -(X(-w / 2) - X(-W / 2)) - 22, true);
+    const lx0 = leaves === 1 ? -r.leafW / 2 : -r.leafW - C.rules.leafGapSide / 2;
+    s += dim(X(lx0), Y(ly), X(lx0 + r.leafW), Y(ly), `polotno ${r.leafW}`, -14 - (top - 10) * k, false);
+    s += dim(X(r.frameW / 2), Y(ly), X(r.frameW / 2), Y(ly + r.leafH), `${r.leafH}`, (X(W / 2) - X(r.frameW / 2)) + 18, true);
+
+    // reja (yuqoridan ko'rinish): tepada xona, pastda koridor
+    const inward = p.swing === 'ichkari', leafPx = r.leafW * k;
+    const wallPx = Math.max(18, (+p.wall) * k * 1.4), py = Y(top + h) + 84 + (inward ? leafPx : 0);
+    let plan = '';
+    plan += `<text x="${X(-W / 2)}" y="${Y(top + h) + 72}" class="cap">Yuqoridan ko'rinish</text>`;
+    plan += `<rect x="${X(-W / 2)}" y="${py}" width="${(W - w) / 2 * k}" height="${wallPx}" fill="url(#hatch)" stroke="#999"/>`;
+    plan += `<rect x="${X(w / 2)}" y="${py}" width="${(W - w) / 2 * k}" height="${wallPx}" fill="url(#hatch)" stroke="#999"/>`;
+    const fd = Math.min(wallPx, C.rules.frameDepth * k * 1.4);
+    plan += `<rect x="${X(-r.frameW / 2)}" y="${py}" width="${C.rules.frameWidth * k}" height="${fd}" fill="${shade(color, -0.25)}"/>`;
+    plan += `<rect x="${X(r.frameW / 2 - C.rules.frameWidth)}" y="${py}" width="${C.rules.frameWidth * k}" height="${fd}" fill="${shade(color, -0.25)}"/>`;
+    if (r.dobor > 0 && p.dobor) {
+      plan += `<rect x="${X(-r.frameW / 2)}" y="${py + fd}" width="${8 * k + 2}" height="${wallPx - fd}" fill="${shade(color, 0.15)}" stroke="#555"/>`;
+      plan += `<rect x="${X(r.frameW / 2) - 8 * k - 2}" y="${py + fd}" width="${8 * k + 2}" height="${wallPx - fd}" fill="${shade(color, 0.15)}" stroke="#555"/>`;
+      plan += `<text x="${X(-W / 2) - 4}" y="${py + wallPx / 2 + 4}" text-anchor="end" class="note">dobor ${r.dobor}</text>`;
+    }
+    const yHinge = inward ? py : py + wallPx;
+    const dir = inward ? -1 : 1;
+    const drawLeaf = (hx, len, sign) => {
+      const ex = hx + sign * len * 0.0, ey = yHinge + dir * len;
+      return `<line x1="${hx}" y1="${yHinge}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width="5"/>` +
+        `<path d="M${hx} ${ey} A${len} ${len} 0 0 ${(sign > 0) === inward ? 1 : 0} ${hx + sign * len} ${yHinge}" fill="none" stroke="#999" stroke-dasharray="4 3"/>`;
+    };
+    if (leaves === 1) {
+      const hingeX = handleRight ? X(-r.leafW / 2) : X(r.leafW / 2);
+      plan += drawLeaf(hingeX, r.leafW * k, handleRight ? 1 : -1);
+    } else {
+      plan += drawLeaf(X(-r.leafW - 2), r.leafW * k, 1) + drawLeaf(X(r.leafW + 2), r.leafW * k, -1);
+    }
+    plan += `<text x="${X(W / 2) + 44}" y="${py - 4}" class="note">↑ xona</text><text x="${X(W / 2) + 44}" y="${py + wallPx + 12}" class="note">↓ koridor</text>`;
+    plan += dim(X(W / 2), py, X(W / 2), py + wallPx, `devor ${p.wall}`, 30, true);
+
+    const totalH = py + wallPx + (inward ? 0 : leafPx) + 30;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${Math.round(totalH)}" class="door-svg" role="img" aria-label="Eshik chizmasi">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 2L10 5L0 8z" fill="#555"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#eee"/><line x1="0" y1="0" x2="0" y2="8" stroke="#ccc" stroke-width="3"/></pattern>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6f1f6"/><stop offset=".5" stop-color="#b9d3df"/><stop offset="1" stop-color="#eef6f9"/></linearGradient>
+</defs>
+<style>.door-svg text{font:12px system-ui,sans-serif;fill:#333}.door-svg .note{font-size:11px;fill:#666}.door-svg .cap{font-weight:600}</style>
+${s}${plan}</svg>`;
+  }
+
+  window.MadeiraDoor = { calc, svg };
+})();

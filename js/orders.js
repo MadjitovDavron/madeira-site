@@ -1,0 +1,88 @@
+(function () {
+  const C = window.MADEIRA_CONFIG, S = window.MadeiraStore, D = window.MadeiraDoor;
+  const $ = s => document.querySelector(s), esc = S.esc;
+  const img = code => `assets/doors/${encodeURIComponent(code)}.jpg`;
+  const LATE_DAYS = 21;   // shu kundan ko'p ketgan va hali tayyor bo'lmagan buyurtma qizil bo'ladi
+
+  // tablar
+  function tab(name) {
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== name);
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+    if (name === 'settings') renderPrices();
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { e.preventDefault(); tab(t.dataset.tab); }));
+
+  const days = o => (Date.now() - new Date(o.created)) / 864e5;
+  const isLate = o => o.stage < 6 && days(o) > LATE_DAYS;
+  const sumUsd = o => o.priceUsd || 0;
+
+  function render() {
+    const list = S.orders();
+    const active = list.filter(o => o.stage < 8);
+    const debtUsd = list.reduce((s, o) => s + Math.max(0, sumUsd(o) - (o.paid || 0)), 0);
+    $('#kpis').innerHTML = [
+      [list.length, 'jami buyurtma'],
+      [active.filter(o => o.stage >= 1 && o.stage <= 5).length, 'sexda ishlanmoqda'],
+      [list.filter(isLate).length, `kechikmoqda (${LATE_DAYS} kundan ko'p)`],
+      [S.fmt(debtUsd) + ' $', 'mijozlar qoldiq qarzi']
+    ].map(([a, b]) => `<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join('');
+
+    $('#board').innerHTML = C.stages.map((st, i) => {
+      const os = list.filter(o => o.stage === i);
+      return `<div class="lane"><h4>${esc(st)} <span>${os.length}</span></h4>${os.map(card).join('')}</div>`;
+    }).join('');
+
+    const q = ($('#q').value || '').toLowerCase();
+    const rows = list.filter(o => !q || (o.no + ' ' + o.customer.name + ' ' + o.customer.phone).toLowerCase().indexOf(q) >= 0);
+    $('#tbl').innerHTML = `<thead><tr><th>Raqam</th><th>Sana</th><th>Mijoz</th><th>Model</th><th>Soni</th><th>Bosqich</th><th>Summa, $</th><th>To'langan, $</th></tr></thead><tbody>` +
+      rows.map(o => { const it = o.items[0]; return `<tr data-no="${esc(o.no)}"><td>${esc(o.no)}</td><td>${new Date(o.created).toLocaleDateString('ru-RU')}</td><td>${esc(o.customer.name)}<br><span class="small">${esc(o.customer.phone)}</span></td><td>${esc(it.model)}</td><td>${it.qty}</td><td>${esc(C.stages[o.stage])}</td><td>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd)}</td><td>${S.fmt(o.paid || 0)}</td></tr>`; }).join('') +
+      (rows.length ? '' : `<tr><td colspan="8">Buyurtma yo'q. Saytdagi konfigurator orqali birinchi buyurtmani bering.</td></tr>`) + '</tbody>';
+  }
+  function card(o) {
+    const it = o.items[0];
+    return `<div class="ocard${isLate(o) ? ' late' : ''}" data-no="${esc(o.no)}"><img src="${img(it.model)}" alt="">
+      <div><b>${esc(o.no)}</b><br>${esc(o.customer.name)}<br>${esc(it.model)} · ${it.w}×${it.h} · ${it.qty} dona<br>${Math.floor(days(o))} kun</div></div>`;
+  }
+  document.addEventListener('click', e => { const el = e.target.closest('[data-no]'); if (el && !e.target.closest('dialog')) open(el.dataset.no); });
+  $('#q').addEventListener('input', render);
+
+  function open(no) {
+    const o = S.orders().find(x => x.no === no); if (!o) return;
+    const it = o.items[0];
+    const r = D.calc(it, S.prices());
+    $('#ordBody').innerHTML = `<h3>${esc(o.no)} — ${esc(o.customer.name)}</h3>
+      <p class="small">${esc(o.customer.phone)} · ${esc(o.customer.address || 'manzil yo\'q')}${o.note ? ' · ' + esc(o.note) : ''}</p>
+      <p><b>${esc(C.collections[it.col].name)} ${esc(it.model)}</b>, ${it.qty} dona · proyom ${it.w}×${it.h}, devor ${it.wall} · polotno ${r.leafW}×${r.leafH} mm</p>
+      <div class="stage-line">${C.stages.map((s, i) => `<button data-st="${i}" class="${i < o.stage ? 'done' : ''}${i === o.stage ? ' cur' : ''}">${i + 1}. ${esc(s)}</button>`).join('')}</div>
+      <ul class="hist">${o.history.map(h => `<li>${new Date(h.at).toLocaleString('ru-RU')} — ${esc(C.stages[h.stage])}</li>`).join('')}</ul>
+      <label>To'langan (avans), $ <input type="number" id="paid" value="${o.paid || 0}" min="0" step="1"></label>
+      ${D.svg(it, r)}
+      <div class="dlg-btns"><button class="btn btn-line" id="delBtn">O'chirish</button><button class="btn btn-gold" id="closeBtn">Yopish</button></div>`;
+    $('#ordBody').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
+      const list = S.orders(), x = list.find(y => y.no === no), st = +b.dataset.st;
+      if (x.stage !== st) { x.stage = st; x.history.push({ stage: st, at: new Date().toISOString() }); S.saveOrders(list); render(); open(no); }
+    }));
+    $('#paid').addEventListener('change', e => { const list = S.orders(); list.find(y => y.no === no).paid = Math.max(0, +e.target.value || 0); S.saveOrders(list); render(); });
+    $('#delBtn').addEventListener('click', () => { if (confirm(o.no + ' buyurtmasini o\'chirasizmi?')) { S.saveOrders(S.orders().filter(y => y.no !== no)); $('#ordDlg').close(); render(); } });
+    $('#closeBtn').addEventListener('click', () => $('#ordDlg').close());
+    if (!$('#ordDlg').open) $('#ordDlg').showModal();
+  }
+
+  // narxlar
+  function renderPrices() {
+    const p = S.prices();
+    const f = (name, label, val) => `<label>${label}<input type="number" min="0" step="0.01" name="${name}" value="${val == null ? '' : val}" placeholder="kiritilmagan"></label>`;
+    $('#pgrid').innerHTML = ['E', 'P', 'S', 'H'].map(k => f('perM2.' + k, `${C.collections[k].name}, 1 kv.m`, p.perM2[k])).join('') +
+      f('glassPerDoor', 'Oyna, 1 eshik', p.glassPerDoor) + f('nalichnikSet', 'Nalichnik, 1 tomon', p.nalichnikSet) + f('doborPerM', 'Dobor, 1 p.m', p.doborPerM) +
+      f('lock', 'Qulf', p.lock) + f('handle', 'Ruchka', p.handle) + f('hinges', 'Naves (1 tabaqa)', p.hinges) +
+      f('install', "O'rnatish, 1 eshik", p.install) + f('nonStandardPct', "Nostandart ustama, %", p.nonStandardPct);
+  }
+  $('#pricesForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const o = { perM2: {} };
+    new FormData(e.target).forEach((v, k) => { const val = v === '' ? null : Number(v); if (k.indexOf('perM2.') === 0) o.perM2[k.slice(6)] = val; else o[k] = val; });
+    S.savePrices(o); $('#saved').textContent = 'Saqlandi'; setTimeout(() => $('#saved').textContent = '', 2000);
+  });
+
+  tab('board'); render();
+})();

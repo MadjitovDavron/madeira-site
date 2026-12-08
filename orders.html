@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Buyurtmalar — MADEIRA ERP</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/erp.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a href="index.html" class="logo"><span class="logo-mark">M</span><span class="logo-word">MADEIRA</span></a>
+    <nav>
+      <a href="#" data-tab="board" class="tab">Sex bosqichlari</a>
+      <a href="#" data-tab="list" class="tab">Buyurtmalar ro'yxati</a>
+      <a href="#" data-tab="settings" class="tab">Narxlar</a>
+      <a href="index.html">Saytga qaytish</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap erp">
+  <div class="demo-note">Sinov rejimi: buyurtmalar faqat shu brauzerda saqlanadi. Keyingi bosqichda ular serverga va 1C ga ulanadi.</div>
+  <div class="kpis" id="kpis"></div>
+
+  <section data-pane="board">
+    <div class="board" id="board"></div>
+  </section>
+
+  <section data-pane="list" hidden>
+    <div class="list-tools"><input type="search" id="q" placeholder="Raqam, ism yoki telefon"></div>
+    <table class="tbl" id="tbl"></table>
+  </section>
+
+  <section data-pane="settings" hidden>
+    <form id="pricesForm" class="prices">
+      <h3>Narxlar (AQSH dollarida)</h3>
+      <p class="small">Bu yerda kiritilgan narxlar shu brauzerdagi saytga darhol qo'llanadi. Hamma uchun doimiy qilish uchun <code>js/config.js</code> faylidagi <code>prices</code> qismiga yozing.</p>
+      <div class="pgrid" id="pgrid"></div>
+      <button class="btn btn-gold">Saqlash</button> <span id="saved" class="small"></span>
+    </form>
+  </section>
+</main>
+
+<dialog id="ordDlg"><div class="order-form" id="ordBody"></div></dialog>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/door.js"></script>
+<script src="js/orders.js"></script>
+</body>
+</html>
