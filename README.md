@@ -7,7 +7,7 @@ Statik sayt: serversiz ishlaydi, GitHub Pages yoki istalgan hostingga qo'yiladi.
 | Sahifa | Nima qiladi |
 | --- | --- |
 | `index.html` | Bosh sahifa, 4 kolleksiya (Prestij, Premium, Exclusive, Hi-Tech), 322 modelli katalog, o'lcham kiritilganda avtomatik chizma, buyurtma formasi |
-| `admin.html` | **Xodimlar paneli** (saytda havolasi yo'q): sex bosqichlari, buyurtmalar, to'lovlar, murojaatlar, xodimlar, bot sozlamasi. Xodim Telegram raqami orqali kiradi; lavozimlar: administrator, menejer, sex ustasi. Egasi ADMIN_KEY paroli bilan ham kira oladi |
+| `admin.html` | **Xodimlar paneli** (saytda havolasi yo'q): sex bosqichlari, buyurtmalar, to'lovlar, murojaatlar, xodimlar, bot sozlamasi. Xodim Telegram raqami orqali kiradi; lavozimlar: administrator, direktor, finansist, buxgalter, menejer, sex ustasi. **Dashboard** (sotuv, tushum, qarzdorlik, bosqichlar, kolleksiyalar) faqat administrator, direktor, finansist va buxgalterga ko'rinadi. Egasi ADMIN_KEY paroli bilan ham kira oladi |
 | `kabinet.html` | **Mijoz kabineti**: mijoz Telegram raqami orqali kirib, o'z buyurtmalari holatini ko'radi |
 | `orders.html` | eski manzil, `admin.html` ga yo'naltiradi |
 
