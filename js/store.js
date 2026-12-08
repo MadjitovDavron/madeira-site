@@ -69,8 +69,40 @@
     return i < 0;
   }
 
+  // ---- Server (C.apiUrl) ----
+  const KEY_ADMIN = 'madeira.adminKey';
+  const remote = !!C.apiUrl;
+  async function api(path, opt = {}) {
+    const h = { 'Content-Type': 'application/json' };
+    if (path.indexOf('admin/') === 0) h['X-Admin-Key'] = localStorage.getItem(KEY_ADMIN) || '';
+    const r = await fetch(C.apiUrl.replace(/\/$/, '') + '/api/' + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  }
+  // Saytdan: serverga yuborish, ishlamasa brauzerda saqlash
+  async function submitOrder(o) {
+    if (remote) { try { const j = await api('order', { method: 'POST', body: o }); return { order: j.order, sent: true }; } catch (e) { } }
+    return { order: addOrder(o), sent: false };
+  }
+  async function submitLead(l) {
+    let sent = false;
+    const body = Object.assign({}, l);
+    addLead(l);   // shu zahoti "me" ni eslab qolamiz (narx ochiladi); ERP esa serverdan o'qiydi
+    if (remote) { try { await api('lead', { method: 'POST', body }); sent = true; } catch (e) { } }
+    return sent;
+  }
+  // ERP: serverdan yangilash
+  async function syncAdmin() {
+    const [o, l] = await Promise.all([api('admin/orders'), api('admin/leads')]);
+    saveOrders(o); saveLeads(l);
+  }
+  const setAdminKey = k => localStorage.setItem(KEY_ADMIN, k);
+  const hasAdminKey = () => !!localStorage.getItem(KEY_ADMIN);
+
   const fmt =(n, d = 0) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  window.MadeiraStore = { prices, savePrices, usdRate, orders, saveOrders, addOrder, leads, saveLeads, addLead, me, favs, toggleFav, fmt, esc };
+  window.MadeiraStore = { prices, savePrices, usdRate, orders, saveOrders, addOrder, leads, saveLeads, addLead, me, favs, toggleFav, fmt, esc,
+    remote, api, submitOrder, submitLead, syncAdmin, setAdminKey, hasAdminKey };
 })();

@@ -7,6 +7,9 @@ window.MADEIRA_CONFIG = {
   instagram: 'https://www.instagram.com/madeira_doors/',
   telegram: 'https://t.me/Madeira_doors',
   youtube: null, facebook: null,      // bo'lsa havolasini yozing
+
+  // Buyurtma serveri (Cloudflare Worker, worker/ papkasi). null = buyurtmalar faqat brauzerda saqlanadi.
+  apiUrl: null,
   hours: null,                        // ish vaqti, masalan "Du–Sha 9:00–18:00" (null = ko'rsatilmaydi)
 
   // Narxni ko'rish uchun mijoz telefon qoldiradi (muhtasham.uz dagi kabi). false = narx darhol ko'rinadi.

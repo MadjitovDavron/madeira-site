@@ -204,3 +204,4 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 .breakdown table{width:100%;border-collapse:collapse;margin-top:6px}
 .breakdown td{padding:3px 0;border-bottom:1px dashed var(--line)}
 .breakdown td:last-child{text-align:right;white-space:nowrap}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}

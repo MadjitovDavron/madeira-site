@@ -49,7 +49,9 @@
   }
   $('#leadsTbl').addEventListener('change', e => {
     const id = e.target.dataset.lead; if (!id) return;
-    const ls = S.leads(); ls.find(l => l.id === id).done = e.target.checked; S.saveLeads(ls); renderLeads();
+    const done = e.target.checked;
+    if (S.remote) { S.api('admin/lead/' + encodeURIComponent(id), { method: 'PUT', body: { done } }).then(refresh).catch(fail); return; }
+    const ls = S.leads(); ls.find(l => l.id === id).done = done; S.saveLeads(ls); renderLeads();
   });
 
   function card(o) {
@@ -75,10 +77,11 @@
     $('#labelBtn').addEventListener('click', () => printLabels(o));
     $('#ordBody').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
       const list = S.orders(), x = list.find(y => y.no === no), st = +b.dataset.st;
+      if (x.stage !== st && S.remote) { mutate(no, { stage: st }); return; }
       if (x.stage !== st) { x.stage = st; x.history.push({ stage: st, at: new Date().toISOString() }); S.saveOrders(list); render(); open(no); }
     }));
-    $('#paid').addEventListener('change', e => { const list = S.orders(); list.find(y => y.no === no).paid = Math.max(0, +e.target.value || 0); S.saveOrders(list); render(); });
-    $('#delBtn').addEventListener('click', () => { if (confirm(o.no + ' buyurtmasini o\'chirasizmi?')) { S.saveOrders(S.orders().filter(y => y.no !== no)); $('#ordDlg').close(); render(); } });
+    $('#paid').addEventListener('change', e => { if (S.remote) { mutate(no, { paid: Math.max(0, +e.target.value || 0) }); return; } const list = S.orders(); list.find(y => y.no === no).paid = Math.max(0, +e.target.value || 0); S.saveOrders(list); render(); });
+    $('#delBtn').addEventListener('click', () => { if (confirm(o.no + ' buyurtmasini o\'chirasizmi?')) { if (S.remote) { mutate(no, { delete: true }, true); return; } S.saveOrders(S.orders().filter(y => y.no !== no)); $('#ordDlg').close(); render(); } });
     $('#closeBtn').addEventListener('click', () => $('#ordDlg').close());
     if (!$('#ordDlg').open) $('#ordDlg').showModal();
   }
@@ -141,5 +144,35 @@
     $('#pgrid').innerHTML = h;
   }
 
-  tab('board'); render(); renderLeads(); openFromHash();
+  // ---- server rejimi (C.apiUrl) ----
+  function fail(e) {
+    if (e.status === 401) { localStorage.removeItem('madeira.adminKey'); login("Parol noto'g'ri. Qayta kiriting."); }
+    else alert("Server bilan aloqa yo'q: " + e.message);
+  }
+  function refresh() { return S.syncAdmin().then(() => { render(); renderLeads(); }).catch(fail); }
+  function mutate(no, patch, close) {
+    S.api('admin/order/' + encodeURIComponent(no), { method: 'PUT', body: patch })
+      .then(() => S.syncAdmin()).then(() => { render(); renderLeads(); if (close) $('#ordDlg').close(); else open(no); }).catch(fail);
+  }
+  function login(msg) { $('#loginMsg').textContent = msg || ''; $('#loginDlg').showModal(); }
+  if (S.remote) {
+    $('.demo-note').innerHTML = 'Server rejimi: buyurtmalar serverda saqlanadi va Telegram guruhiga yuboriladi. <button class="btn btn-line" id="syncBtn" type="button">Yangilash</button>';
+    $('#syncBtn').addEventListener('click', refresh);
+    $('#botBox').hidden = false;
+    $('#loginForm').addEventListener('submit', e => {
+      e.preventDefault(); S.setAdminKey(e.target.key.value); e.target.reset(); $('#loginDlg').close();
+      refresh().then(openFromHash);
+    });
+    $('#setupBtn').addEventListener('click', () => S.api('admin/setup', { method: 'POST' }).then(j => {
+      $('#botMsg').textContent = !j.ok ? "Telegram'ga ulanib bo'lmadi (bot tokenini tekshiring)."
+        : j.chat ? `Bot @${j.bot} ulangan, guruh tanlangan.` : `Bot @${j.bot} ulandi. Endi botni guruhga qo'shing va guruhda /ulash deb yozing.`;
+    }).catch(fail));
+    $('#testBtn').addEventListener('click', () => S.api('admin/test', { method: 'POST' }).then(j => {
+      $('#botMsg').textContent = j.chat ? 'Sinov xabari yuborildi — guruhni tekshiring.' : 'Guruh hali ulanmagan: guruhda /ulash deb yozing.';
+    }).catch(fail));
+    setInterval(() => { if (S.hasAdminKey() && !document.querySelector('dialog[open]')) refresh(); }, 60000);
+  }
+
+  tab('board'); render(); renderLeads();
+  if (S.remote) { if (S.hasAdminKey()) refresh().then(openFromHash); else login(); } else openFromHash();
 })();

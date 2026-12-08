@@ -134,7 +134,7 @@
     if (e.submitter && e.submitter.value === 'cancel') return;
     const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, '');
     if (phone.replace(/\D/g, '').length < 9) { e.preventDefault(); alert("Telefon raqamini to'liq kiriting."); return; }
-    S.addLead({ name: f.name.value.trim(), phone, model: leadModel, source: 'sayt' });
+    S.submitLead({ name: f.name.value.trim(), phone, model: leadModel, source: 'sayt', website: f.website ? f.website.value : '' });
     renderPrice();
     if (leadModel && last && last.r.priceUsd !== null) $('#price').scrollIntoView({ behavior: 'smooth', block: 'center' });
     else alert("Rahmat! Menejerimiz tez orada qo'ng'iroq qiladi.");
@@ -247,18 +247,23 @@
     if (e.submitter && e.submitter.value === 'cancel') return;
     const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, '');
     if (phone.replace(/\D/g, '').length < 9) { e.preventDefault(); alert("Telefon raqamini to'liq kiriting."); return; }
-    const o = S.addOrder({
+    e.preventDefault();
+    const btn = $('#orderOk'); btn.disabled = true; btn.textContent = 'Yuborilmoqda…';
+    S.submitOrder({
       customer: { name: f.name.value.trim(), phone, address: f.address.value.trim() }, note: f.note.value.trim(),
       items: [{ ...last.p, calc: { leafW: last.r.leafW, leafH: last.r.leafH, frameW: last.r.frameW, frameH: last.r.frameH, nalW: last.r.nalW, nalH: last.r.nalH, dobor: last.r.dobor, area: last.r.area } }],
-      priceUsd: last.r.priceUsd, rate: rate.rate, source: 'sayt'
+      priceUsd: last.r.priceUsd, rate: last.r.rate || rate.rate, source: 'sayt', website: f.website ? f.website.value : ''
+    }).then(({ order, sent }) => {
+      btn.disabled = false; btn.textContent = 'Yuborish';
+      $('#orderDlg').close(); f.reset();
+      showDone(order, sent);
     });
-    f.reset();
-    showDone(o);
   });
-  function showDone(o) {
+  function showDone(o, sent) {
     const it = o.items[0];
     const text = `Madeira buyurtma ${o.no}\n${C.collections[it.col].name} ${it.model}${it.glass ? ' (oynali)' : ''}, ${it.qty} dona\nProyom: ${it.w}×${it.h} mm, devor ${it.wall} mm\nPolotno: ${it.calc.leafW}×${it.calc.leafH} mm\nMijoz: ${o.customer.name}, ${o.customer.phone}`;
-    $('#doneText').innerHTML = `Raqami: <b>${esc(o.no)}</b>. Menejer tez orada ${esc(o.customer.phone)} raqamiga qo'ng'iroq qiladi.`;
+    $('#doneText').innerHTML = `Raqami: <b>${esc(o.no)}</b>. Menejer tez orada ${esc(o.customer.phone)} raqamiga qo'ng'iroq qiladi.` +
+      (S.remote && !sent ? `<br><span class="small">Aloqada uzilish bo'ldi — iltimos, buyurtmani pastdagi tugma orqali Telegramda ham yuboring.</span>` : '');
     $('#tgShare').href = 'https://t.me/share/url?url=' + encodeURIComponent(location.href.split('#')[0]) + '&text=' + encodeURIComponent(text);
     $('#printArea').innerHTML = `<div class="pa-head"><h2>MADEIRA</h2><div>Buyurtma ${esc(o.no)}<br>${new Date(o.created).toLocaleDateString('ru-RU')}</div></div>
       <table>${$('#spec').innerHTML}<tr><td>Mijoz</td><td>${esc(o.customer.name)}, ${esc(o.customer.phone)}</td></tr><tr><td>Manzil</td><td>${esc(o.customer.address)}</td></tr></table>${$('#drawing').innerHTML}`;

@@ -40,6 +40,13 @@
   </section>
 
   <section data-pane="settings" hidden>
+    <div class="prices" id="botBox" hidden>
+      <h3>Telegram bot</h3>
+      <p class="small">1) "Botni ulash" ni bosing. 2) Botni Telegram guruhiga qo'shing va guruhda <b>/ulash</b> deb yozing. 3) "Sinov xabari" bilan tekshiring.</p>
+      <button class="btn btn-gold" id="setupBtn" type="button">Botni ulash</button>
+      <button class="btn btn-line" id="testBtn" type="button">Sinov xabari</button>
+      <p id="botMsg" class="small"></p>
+    </div>
     <div class="prices">
       <h3>Joriy prays</h3>
       <p class="small">Manba: "Прайс" varag'i. Narxni o'zgartirish uchun <code>js/config.js</code> faylidagi <code>prices</code> qismini tahrirlang va saytni qayta yuklang (GitHub'ga push).</p>
@@ -50,6 +57,14 @@
 
 <dialog id="ordDlg"><div class="order-form" id="ordBody"></div></dialog>
 <div id="labels"></div>
+<dialog id="loginDlg">
+  <form id="loginForm" class="order-form">
+    <h3>ERP'ga kirish</h3>
+    <p class="small" id="loginMsg"></p>
+    <label>ERP paroli <input name="key" type="password" required autocomplete="current-password"></label>
+    <div class="dlg-btns"><button class="btn btn-gold">Kirish</button></div>
+  </form>
+</dialog>
 
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/config.js"></script>

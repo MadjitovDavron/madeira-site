@@ -1,0 +1,12 @@
+name = "madeira-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://madjitovdavron.github.io,https://madeira.uz,https://www.madeira.uz,http://localhost:8080"
+SITE_URL = "https://madjitovdavron.github.io/madeira-site"
+
+# id `npx wrangler kv namespace create DB` buyrug'idan keyin yoziladi
+[[kv_namespaces]]
+binding = "DB"
+id = "KV_ID_HERE"
