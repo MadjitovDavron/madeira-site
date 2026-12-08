@@ -33,15 +33,46 @@ window.MADEIRA_CONFIG = {
     H: { name: 'Hi-Tech',   note: 'Zamonaviy minimalistik, bo\'yalgan eshiklar' }
   },
 
-  // Narxlar (AQSH dollarida). null = hali kiritilmagan: sayt narx o'rniga "menejer hisoblaydi" deb yozadi.
+  // Qoplama turlari (prays bo'yicha)
+  finishes: {
+    krashen:     "Bo'yalgan",
+    shpon:       'Shpon / lak',
+    shponOrex:   "Shpon / lak, yong'oq",
+    rezina:      'Shpon / lak, rezinali',
+    rezinaOrex:  "Shpon / lak, rezinali, yong'oq",
+    naplyv:      'Shpon / lak, naplyv, rezinali',
+    naplyvOrex:  "Shpon / lak, naplyv, rezinali, yong'oq"
+  },
+
+  // Narxlar — "Прайс" varag'idan (Самандар ака_вокзал (2).xlsx). null = yo'q: sayt "menejer hisoblaydi" deb yozadi.
   prices: {
-    perM2: { E: null, P: null, S: null, H: null },  // 1 kv.m eshik (proyom o'lchami bo'yicha)
-    glassPerDoor: null,         // oyna qo'shilsa, 1 eshikka
-    nalichnikSet: null,         // nalichnik to'plami (bir tomon), 1 eshikka
-    doborPerM: null,            // dobor, 1 pogon metr
-    lock: null, handle: null, hinges: null,   // qulf, ruchka, naves (1 eshikka)
-    install: null,              // o'rnatish, 1 eshikka
-    nonStandardPct: 15          // nostandart o'lcham ustamasi, %
+    rate: 13000,               // prays kursi, so'm / $ (prays varag'idagi "Курс доллара")
+    // Eshik, $ / kv.m (proyom maydoni bo'yicha): [ДГ — oynasiz, ДО — oynali]
+    door: {
+      E: { krashen: [95, 65.673], shpon: [64.52, 72.97], shponOrex: [64.52, 72.97], rezina: [67.8, 73.72], rezinaOrex: [67.8, 73.72], naplyv: [73.891, 79.82], naplyvOrex: [73.89, 79.82] },
+      P: { krashen: [71.0586, 73.6695], shpon: [78.954, 81.855], shponOrex: [78.95, 81.86], rezina: [79.456, 82.606], rezinaOrex: [79.456, 82.606], naplyv: [85.554, 91.651], naplyvOrex: [85.554, 91.651] },
+      S: { shpon: [84, 89], shponOrex: [88.2, 93.45], rezina: [88.2, 93.45], rezinaOrex: [92.61, 98.1225], naplyv: [92.4, 102.795], naplyvOrex: [97.02, 107.93475] },
+      H: null                   // Hi-Tech praysda yo'q
+    },
+    glassM2: 11,               // oyna, $ / kv.m (ДО eshikka alohida; maydoni modelga bog'liq — menejer qo'shadi)
+    obshivkaM2: 19,            // obshivka (dobor), $ / kv.m
+    obshivkaOrexM2: 17.415,
+    nalichnik: {               // $ / pogon metr
+      'T-8 × 80': 3.0732, 'T-8 × 90': 3.0732, 'T-8 × 120': 4.6097, 'T-10 × 80': 2.5
+    },
+    nalichnikOrex: { 'T-8 × 80': 3.0732, 'T-8 × 90': 3.0732, 'T-8 × 120': 5, 'T-10 × 80': 2.5 },
+    locks: {                   // qulf, so'm / dona
+      'Bailemen (kichik)': 220000, 'Bailemen (o\'rta)': 240000, 'Bailemen (katta)': 280000,
+      'Melloni (kichik)': 71500, 'Melloni (katta)': 200000,
+      'Kolori (kichik)': 160000, 'Kolori (katta)': 240000,
+      'Trodos (kichik)': 270000, 'Trodos (katta)': 475000
+    },
+    hinges: { 'Apek': 32000, 'Argent': 20000, 'Argent (burchak)': 25000, "G'alaba": 20000, 'Trodos': 35000 },  // naves, so'm / dona
+    hingesPerLeaf: 3,
+    shpingalet: 25000,         // so'm, ikki tabaqali eshikka
+    install: { 1: 77000, 1.5: 99000, 2: 121000 },   // o'rnatish, so'm / eshik (tabaqa soni bo'yicha)
+    installDobor: 33000,       // dobor o'rnatish, so'm / eshik
+    nonStandardPct: 0          // nostandart o'lcham ustamasi, % (praysda yo'q)
   },
 
   // O'lcham qoidalari (mm). Usta bilan tekshirib, kerak bo'lsa o'zgartiring.

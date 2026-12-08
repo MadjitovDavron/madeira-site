@@ -84,19 +84,20 @@
 
   // narxlar
   function renderPrices() {
-    const p = S.prices();
-    const f = (name, label, val) => `<label>${label}<input type="number" min="0" step="0.01" name="${name}" value="${val == null ? '' : val}" placeholder="kiritilmagan"></label>`;
-    $('#pgrid').innerHTML = ['E', 'P', 'S', 'H'].map(k => f('perM2.' + k, `${C.collections[k].name}, 1 kv.m`, p.perM2[k])).join('') +
-      f('glassPerDoor', 'Oyna, 1 eshik', p.glassPerDoor) + f('nalichnikSet', 'Nalichnik, 1 tomon', p.nalichnikSet) + f('doborPerM', 'Dobor, 1 p.m', p.doborPerM) +
-      f('lock', 'Qulf', p.lock) + f('handle', 'Ruchka', p.handle) + f('hinges', 'Naves (1 tabaqa)', p.hinges) +
-      f('install', "O'rnatish, 1 eshik", p.install) + f('nonStandardPct', "Nostandart ustama, %", p.nonStandardPct);
+    const p = S.prices(), F = C.finishes, $f = n => n == null ? '—' : S.fmt(n, 2);
+    let h = `<table class="tbl ptbl"><thead><tr><th>Kolleksiya</th><th>Qoplama</th><th>ДГ, $/kv.m</th><th>ДО, $/kv.m</th><th>ДГ, so'm</th></tr></thead><tbody>`;
+    ['E', 'P', 'S', 'H'].forEach(k => {
+      const t = (p.door || {})[k];
+      if (!t) { h += `<tr><td>${esc(C.collections[k].name)}</td><td colspan="4">praysda yo'q</td></tr>`; return; }
+      Object.keys(t).forEach(f => h += `<tr><td>${esc(C.collections[k].name)}</td><td>${esc(F[f] || f)}</td><td>${$f(t[f][0])}</td><td>${$f(t[f][1])}</td><td>${S.fmt(t[f][0] * p.rate)}</td></tr>`);
+    });
+    h += '</tbody></table>';
+    const kv = (title, obj, unit) => `<h4>${title}</h4><table class="tbl ptbl">${Object.keys(obj || {}).map(k => `<tr><td>${esc(k)}</td><td>${S.fmt(obj[k], unit === '$' ? 2 : 0)} ${unit}</td></tr>`).join('')}</table>`;
+    h += kv('Nalichnik, $/p.m', p.nalichnik, '$') + kv('Qulflar', p.locks, "so'm") + kv('Naveslar', p.hinges, "so'm") +
+      kv("O'rnatish (tabaqa soni)", p.install, "so'm") +
+      kv('Boshqa', { 'Prays kursi': p.rate, 'Oyna, $/kv.m': p.glassM2, 'Obshivka, $/kv.m': p.obshivkaM2, "Obshivka yong'oq, $/kv.m": p.obshivkaOrexM2, "Dobor o'rnatish, so'm": p.installDobor, "Shpingalet, so'm": p.shpingalet }, '');
+    $('#pgrid').innerHTML = h;
   }
-  $('#pricesForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const o = { perM2: {} };
-    new FormData(e.target).forEach((v, k) => { const val = v === '' ? null : Number(v); if (k.indexOf('perM2.') === 0) o.perM2[k.slice(6)] = val; else o[k] = val; });
-    S.savePrices(o); $('#saved').textContent = 'Saqlandi'; setTimeout(() => $('#saved').textContent = '', 2000);
-  });
 
   tab('board'); render(); renderLeads();
 })();

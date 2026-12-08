@@ -30,3 +30,5 @@
 #ordDlg{max-width:640px}
 #ordBody svg{max-height:340px;width:100%}
 @media (max-width:760px){.kpis,.pgrid{grid-template-columns:1fr 1fr}}
+.ptbl{margin-bottom:18px;max-width:760px}
+.prices h4{color:var(--wine);margin:14px 0 6px}

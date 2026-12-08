@@ -1,4 +1,5 @@
 :root{--wine:#5c0f1f;--wine2:#7a1a2c;--wine3:#3e0914;--gold:#c9a24a;--gold2:#e6c878;--cream:#faf6ef;--ink:#231a17;--mut:#6f6560;--line:#e5dccf;--ok:#2e7d4f;--bad:#b3261e;--r:10px}
+[hidden]{display:none!important}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--cream)}
@@ -198,3 +199,8 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
   #printArea td{border:1px solid #999;padding:4px 6px}
   #printArea svg{max-height:520px;width:100%}
 }
+.breakdown{margin-top:8px;font-size:13px}
+.breakdown summary{cursor:pointer;color:var(--wine2)}
+.breakdown table{width:100%;border-collapse:collapse;margin-top:6px}
+.breakdown td{padding:3px 0;border-bottom:1px dashed var(--line)}
+.breakdown td:last-child{text-align:right;white-space:nowrap}

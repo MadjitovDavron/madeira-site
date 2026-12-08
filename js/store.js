@@ -3,15 +3,13 @@
   const C = window.MADEIRA_CONFIG;
   const KEY_PRICES = 'madeira.prices', KEY_ORDERS = 'madeira.orders', KEY_RATE = 'madeira.usd';
 
+  // config.js dagi narxlar + ERP "Narxlar" sahifasida shu brauzerda kiritilgan o'zgarishlar
   function prices() {
-    let o = {};
-    try { o = JSON.parse(localStorage.getItem(KEY_PRICES) || '{}'); } catch (e) { }
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(KEY_PRICES) || 'null'); } catch (e) { }
     const p = JSON.parse(JSON.stringify(C.prices));
-    Object.keys(o).forEach(k => {
-      if (k === 'perM2') Object.keys(o.perM2 || {}).forEach(c => { if (o.perM2[c] !== null && o.perM2[c] !== '') p.perM2[c] = Number(o.perM2[c]); });
-      else if (o[k] !== null && o[k] !== '') p[k] = Number(o[k]);
-    });
-    return p;
+    if (!o || typeof o !== 'object' || o.perM2) return p;   // eski formatdagi yozuvni e'tiborsiz qoldiramiz
+    return Object.assign(p, o);
   }
   function savePrices(p) { localStorage.setItem(KEY_PRICES, JSON.stringify(p)); }
 

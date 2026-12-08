@@ -160,7 +160,18 @@
   // konfigurator
   const form = $('#cfgForm');
   form.col.innerHTML = colOrder.map(k => `<option value="${k}">${C.collections[k].name}</option>`).join('');
-  function fillModels() { $('#modelList').innerHTML = MODELS.filter(m => m.col === form.col.value).map(m => `<option value="${m.code}">`).join(''); }
+  const PR = S.prices();
+  const opts = (obj, none) => (none ? `<option value="">${none}</option>` : '') + Object.keys(obj || {}).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  form.nalType.innerHTML = opts(PR.nalichnik); form.nalType.value = 'T-8 × 120';
+  form.lock.innerHTML = opts(PR.locks, 'Kerak emas'); form.lock.value = 'Melloni (katta)';
+  form.hinge.innerHTML = opts(PR.hinges, 'Kerak emas'); form.hinge.value = 'Apek';
+  function fillFinish() {
+    const t = (PR.door || {})[form.col.value], keep = form.finish.value;
+    const keys = t ? Object.keys(t) : Object.keys(C.finishes);
+    form.finish.innerHTML = keys.map(k => `<option value="${k}">${esc(C.finishes[k] || k)}</option>`).join('');
+    form.finish.value = keys.includes(keep) ? keep : (keys.includes('shpon') ? 'shpon' : keys[0]);
+  }
+  function fillModels() { $('#modelList').innerHTML = MODELS.filter(m => m.col === form.col.value).map(m => `<option value="${m.code}">`).join(''); fillFinish(); }
   form.col.addEventListener('change', () => { fillModels(); const f = MODELS.find(m => m.col === form.col.value); form.model.value = f ? f.code : ''; update(); });
   let color = 'yongoq';
   $('#swatches').innerHTML = C.colors.map(c => `<span class="sw" data-id="${c.id}" title="${esc(c.name)}" style="background:${c.hex}"></span>`).join('');
@@ -173,7 +184,8 @@
       col: f.col.value, model: f.model.value.trim().toUpperCase(), color,
       glass: f.glass.checked, w: +f.w.value, h: +f.h.value, wall: +f.wall.value,
       leaves: +f.leaves.value, hingeSide: f.hingeSide.value, swing: f.swing.value, qty: Math.max(1, +f.qty.value || 1),
-      nal: +f.nal.value, dobor: f.dobor.checked, lock: f.lock.checked, handle: f.handle.checked, hinges: f.hinges.checked, install: f.install.checked, discount: 0
+      finish: f.finish.value, nal: +f.nal.value, nalType: f.nalType.value, dobor: f.dobor.checked,
+      lock: f.lock.value, hinge: f.hinge.value, install: f.install.checked, discount: 0
     };
   }
   let last = null;
@@ -187,10 +199,12 @@
     const colName = (C.colors.find(c => c.id === p.color) || {}).name;
     $('#spec').innerHTML = [
       ['Model', `${C.collections[p.col].name} ${p.model}${p.glass ? ', oynali' : ''}`],
+      ['Qoplama', C.finishes[p.finish] || '—'],
       ['Rang', colName],
       ['Polotno', `${r.leafW} × ${r.leafH} mm${p.leaves === 2 ? ' (×2 tabaqa)' : ''}`],
       ['Korobka (tashqi)', `${r.frameW} × ${r.frameH} mm`],
-      ['Nalichnik (tashqi)', p.nal ? `${r.nalW} × ${r.nalH} mm, ${p.nal} tomon` : 'yo\'q'],
+      ['Nalichnik (tashqi)', p.nal ? `${p.nalType}, ${r.nalW} × ${r.nalH} mm, ${p.nal} tomon` : 'yo\'q'],
+      ['Furnitura', [p.lock && 'qulf ' + p.lock, p.hinge && 'naves ' + p.hinge].filter(Boolean).join(', ') || 'yo\'q'],
       ['Dobor', r.dobor > 0 ? (p.dobor ? `${r.dobor} mm, ${r.doborLen.toFixed(2)} p.m` : `kerak (${r.dobor} mm), tanlanmagan`) : 'kerak emas'],
       ['Ochilishi', `${p.swing === 'ichkari' ? 'ichkariga' : 'tashqariga'}, naveslar ${p.hingeSide === 'chap' ? 'chapda' : "o'ngda"}`],
       ['Maydon', `${r.area.toFixed(2)} kv.m × ${p.qty} dona`]
@@ -202,7 +216,7 @@
     const r = last.r;
     $('#gateBtn').hidden = true;
     if (r.priceUsd === null) {
-      $('#price').innerHTML = `<div class="sum">Narxni menejer hisoblaydi</div><div class="usd">Prays-list hali saytga kiritilmagan. Telefon qoldiring — sizga qo'ng'iroq qilamiz.</div>`;
+      $('#price').innerHTML = `<div class="sum">Narxni menejer hisoblaydi</div><div class="usd">${esc(C.collections[last.p.col].name)}: ${esc(r.missing[0] || 'narx')} praysda yo'q. Telefon qoldiring — sizga qo'ng'iroq qilamiz.</div>`;
       $('#gateBtn').textContent = "Narxni so'rash"; $('#gateBtn').hidden = false;
       return;
     }
@@ -211,9 +225,10 @@
       $('#gateBtn').textContent = "Narxni ko'rish"; $('#gateBtn').hidden = false;
       return;
     }
-    const som = rate.rate ? r.priceUsd * rate.rate : null;
-    $('#price').innerHTML = `<div class="sum">${som ? S.fmt(Math.round(som / 1000) * 1000) + " so'm" : S.fmt(r.priceUsd, 0) + ' $'}</div>
-      <div class="usd">${S.fmt(r.priceUsd, 0)} $ ${rate.rate ? `× ${S.fmt(rate.rate, 2)} (MB kursi, ${esc(rate.date)})` : ''}</div>
+    const som = Math.round(r.priceUsd * r.rate / 1000) * 1000, qty = last.p.qty;
+    $('#price').innerHTML = `<div class="sum">${S.fmt(som)} so'm</div>
+      <div class="usd">${S.fmt(r.priceUsd, 0)} $ · prays kursi ${S.fmt(r.rate)} so'm${qty > 1 ? ` · ${qty} dona` : ''}</div>
+      <details class="breakdown"><summary>Narx tarkibi (1 eshik)</summary><table>${r.lines.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${S.fmt(Math.round(v * r.rate / 1000) * 1000)}</td></tr>`).join('')}</table></details>
       ${r.missing.length ? `<div class="usd">Narxga kirmagan: ${esc(r.missing.join(', '))} — menejer qo'shadi.</div>` : ''}`;
   }
   form.addEventListener('input', update);

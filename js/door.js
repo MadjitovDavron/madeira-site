@@ -23,23 +23,42 @@
     out.nonStd = leaves === 1 && (!R.stdW.some(s => Math.abs(s - out.leafW) <= 10) || Math.abs(out.leafH - R.stdH) > 10);
     if (out.nonStd) out.warn.push(`Nostandart o'lcham: polotno ${out.leafW}×${out.leafH} mm. Standart: ${R.stdW.join('/')}×${R.stdH}. Ustama qo'shiladi.`);
 
-    // Narx (USD, 1 eshik)
-    const P = prices, qty = Math.max(1, +p.qty || 1);
-    let sum = 0;
-    const add = (name, val, mult = 1) => { if (val === null || val === undefined || isNaN(val)) out.missing.push(name); else sum += val * mult; };
-    const base = P.perM2[p.col];
-    if (base === null || base === undefined) { out.priceUsd = null; out.missing.unshift('asosiy narx (kv.m)'); }
-    else {
-      sum = out.area * base * (out.nonStd ? 1 + (P.nonStandardPct || 0) / 100 : 1);
-      if (p.glass) add('oyna', P.glassPerDoor);
-      if (+p.nal > 0) add('nalichnik', P.nalichnikSet, +p.nal);
-      if (out.dobor > 0 && p.dobor) add('dobor', P.doborPerM, out.doborLen * (+p.nal === 2 ? 1 : 1));
-      if (p.lock) add('qulf', P.lock);
-      if (p.handle) add('ruchka', P.handle, leaves === 2 ? 2 : 1);
-      if (p.hinges) add('naves', P.hinges, leaves);
-      if (p.install) add("o'rnatish", P.install);
-      out.priceUsdOne = sum;
-      out.priceUsd = sum * qty * (1 - (+p.discount || 0) / 100);
+    // Narx ($, 1 eshik). So'mdagi furnitura va xizmatlar prays kursi bilan $ ga o'tkaziladi.
+    const P = prices, qty = Math.max(1, +p.qty || 1), rate = P.rate || 13000;
+    const orex = /Orex$/.test(p.finish || '');
+    const lines = [];   // [nomi, $] — narx tarkibi
+    const add = (name, usd) => { if (usd === null || usd === undefined || isNaN(usd)) out.missing.push(name); else if (usd > 0) lines.push([name, usd]); };
+    const tbl = (P.door || {})[p.col];
+    const pair = tbl && tbl[p.finish];
+    if (!pair) {
+      out.priceUsd = null;
+      out.missing.unshift(tbl ? 'bu qoplama uchun narx' : 'kolleksiya narxi');
+    } else {
+      const perM2 = pair[p.glass ? 1 : 0];
+      add(`Eshik (${p.glass ? 'ДО' : 'ДГ'}), ${out.area.toFixed(2)} kv.m × ${perM2}$`, out.area * perM2 * (out.nonStd ? 1 + (P.nonStandardPct || 0) / 100 : 1));
+      if (p.glass) out.missing.push(`oyna (${P.glassM2}$/kv.m, maydoni modelga qarab)`);
+      if (+p.nal > 0) {
+        const nt = (orex ? P.nalichnikOrex : P.nalichnik) || {}, per = nt[p.nalType];
+        const pm = (2 * out.nalH + out.nalW) / 1000 * +p.nal;
+        out.nalLen = pm;
+        add(`Nalichnik ${p.nalType}, ${pm.toFixed(2)} p.m`, per == null ? null : per * pm);
+      }
+      if (out.dobor > 0 && p.dobor) {
+        const m2 = out.doborLen * out.dobor / 1000;
+        add(`Obshivka (dobor), ${m2.toFixed(2)} kv.m`, m2 * (orex ? P.obshivkaOrexM2 : P.obshivkaM2));
+      }
+      if (p.lock) add(`Qulf ${p.lock}`, (P.locks || {})[p.lock] / rate);
+      if (p.hinge) add(`Naves ${p.hinge} × ${leaves * (P.hingesPerLeaf || 3)}`, (P.hinges || {})[p.hinge] * leaves * (P.hingesPerLeaf || 3) / rate);
+      if (leaves === 2 && P.shpingalet) add('Shpingalet', P.shpingalet / rate);
+      if (p.install) {
+        add("O'rnatish", ((P.install || {})[leaves]) / rate);
+        if (out.dobor > 0 && p.dobor) add("Dobor o'rnatish", P.installDobor / rate);
+      }
+      const one = lines.reduce((s, l) => s + l[1], 0);
+      out.lines = lines;
+      out.rate = rate;
+      out.priceUsdOne = one;
+      out.priceUsd = one * qty * (1 - (+p.discount || 0) / 100);
     }
     return out;
   }

@@ -93,7 +93,8 @@
         <label>Rang
           <div class="swatches" id="swatches"></div>
         </label>
-        <label class="check"><input type="checkbox" name="glass"> Oynali</label>
+        <label>Qoplama <select name="finish" id="fFinish"></select></label>
+        <label class="check"><input type="checkbox" name="glass"> Oynali (ДО)</label>
       </fieldset>
       <fieldset>
         <legend>2. Proyom o'lchami, mm</legend>
@@ -116,10 +117,10 @@
         <legend>3. Qo'shimchalar</legend>
         <div class="checks">
           <label>Nalichnik <select name="nal"><option value="2">Ikki tomonga</option><option value="1">Bir tomonga</option><option value="0">Kerak emas</option></select></label>
-          <label class="check"><input type="checkbox" name="dobor" checked> Dobor (devor qalin bo'lsa)</label>
-          <label class="check"><input type="checkbox" name="lock" checked> Qulf</label>
-          <label class="check"><input type="checkbox" name="handle" checked> Ruchka</label>
-          <label class="check"><input type="checkbox" name="hinges" checked> Naves</label>
+          <label>Nalichnik turi <select name="nalType" id="fNalType"></select></label>
+          <label>Qulf <select name="lock" id="fLock"></select></label>
+          <label>Naves <select name="hinge" id="fHinge"></select></label>
+          <label class="check"><input type="checkbox" name="dobor" checked> Obshivka / dobor (devor qalin bo'lsa)</label>
           <label class="check"><input type="checkbox" name="install"> O'rnatib berish</label>
         </div>
       </fieldset>
