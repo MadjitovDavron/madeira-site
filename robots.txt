@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /orders.html
+Disallow: /kabinet.html
+Disallow: /worker/
+Disallow: /tools/
+
+Sitemap: https://madeira.uz/sitemap.xml

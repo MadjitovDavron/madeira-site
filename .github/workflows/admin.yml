@@ -5,7 +5,7 @@ name: Admin panel → admin.madeira.uz
 on:
   push:
     branches: [main]
-    paths: ['admin.html', 'css/**', 'js/**', '.github/workflows/admin.yml']
+    paths: ['admin.html', 'favicon.svg', 'css/**', 'js/**', '.github/workflows/admin.yml']
   workflow_dispatch:
 concurrency: admin-sync
 jobs:
@@ -17,6 +17,7 @@ jobs:
         run: |
           mkdir -p out/css out/js/vendor
           cp admin.html out/index.html
+          cp favicon.svg out/
           sed -i 's#href="kabinet.html"#href="https://madeira.uz/kabinet.html"#' out/index.html
           cp css/style.css css/erp.css out/css/
           cp js/config.js js/catalog.js js/store.js js/door.js js/dashboard.js js/backup.js js/admin.js out/js/
