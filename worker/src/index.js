@@ -127,6 +127,15 @@ export default {
           await env.DB.put(key, JSON.stringify(o));
           return json({ ok: true, order: forRole(o, who.role) });
         }
+        // Zaxira nusxa: barcha ish ma'lumotlari (sessiyalar, kirish kodlari va maxfiy qiymatlarsiz)
+        if (p === 'backup' && req.method === 'GET') {
+          if (!rights(who.role).backup) return deny();
+          const [orders, leads, staff] = await Promise.all([listAll(env, 'order:', false), listAll(env, 'lead:', false), listAll(env, 'staff:', false)]);
+          const tgcust = {}; let cursor;
+          do { const r = await env.DB.list({ prefix: 'tgcust:', cursor }); for (const k of r.keys) tgcust[k.name.slice(7)] = await env.DB.get(k.name); cursor = r.list_complete ? null : r.cursor; } while (cursor);
+          await notify(env, `💾 Zaxira nusxa olindi: ${esc(who.name)} (${orders.length} buyurtma, ${leads.length} murojaat)`);
+          return json({ app: 'madeira', version: 1, exportedAt: new Date().toISOString(), exportedBy: who.name, stages: STAGES, orders, leads, staff, telegramCustomers: tgcust, groupChat: await env.DB.get('cfg:chat') });
+        }
         if (p === 'dashboard' && req.method === 'GET') {
           if (!rights(who.role).dashboard) return deny();
           const orders = await listAll(env, 'order:', true), leads = await listAll(env, 'lead:', true);
@@ -233,12 +242,12 @@ async function onTelegram(env, u) {
 const ROLES = { admin: 'Administrator', direktor: 'Direktor', finansist: 'Finansist', buxgalter: 'Buxgalter', menejer: 'Menejer', usta: 'Sex ustasi' };
 // Kim nimani qila oladi. dashboard — moliyaviy ko'rsatkichlar (faqat rahbariyat va moliya bo'limi)
 const RIGHTS = {
-  admin:     { dashboard: true,  leads: true,  money: true,  delete: true,  settings: true },
-  direktor:  { dashboard: true,  leads: true,  money: true,  delete: true,  settings: false },
-  finansist: { dashboard: true,  leads: false, money: true,  delete: false, settings: false },
-  buxgalter: { dashboard: true,  leads: false, money: true,  delete: false, settings: false },
-  menejer:   { dashboard: false, leads: true,  money: true,  delete: false, settings: false },
-  usta:      { dashboard: false, leads: false, money: false, delete: false, settings: false }
+  admin:     { dashboard: true,  leads: true,  money: true,  delete: true,  settings: true,  backup: true },
+  direktor:  { dashboard: true,  leads: true,  money: true,  delete: true,  settings: false, backup: true },
+  finansist: { dashboard: true,  leads: false, money: true,  delete: false, settings: false, backup: false },
+  buxgalter: { dashboard: true,  leads: false, money: true,  delete: false, settings: false, backup: false },
+  menejer:   { dashboard: false, leads: true,  money: true,  delete: false, settings: false, backup: false },
+  usta:      { dashboard: false, leads: false, money: false, delete: false, settings: false, backup: false }
 };
 function rights(role) { return RIGHTS[role] || RIGHTS.usta; }
 async function staffAuth(env, req) {

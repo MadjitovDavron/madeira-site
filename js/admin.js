@@ -154,6 +154,14 @@
     S.api('admin/dashboard').then(d => window.MadeiraDash.render($('#dash'), d, C)).catch(fail);
   }
 
+  // ---- zaxira nusxa (administrator, direktor) ----
+  $('#backupBtn').addEventListener('click', async () => {
+    const b = $('#backupBtn'); b.disabled = true; b.textContent = 'Tayyorlanmoqda…';
+    try { await window.MadeiraBackup.download(S, C); b.textContent = '✓ Yuklandi'; }
+    catch (e) { if (e.status) fail(e); else alert("Zaxira nusxani yaratib bo'lmadi: " + e.message); b.textContent = '⬇ Yuklab olish'; }
+    setTimeout(() => { b.disabled = false; b.textContent = '⬇ Yuklab olish'; }, 4000);
+  });
+
   // ---- xodimlar ro'yxati (faqat administrator) ----
   function loadStaff() {
     S.api('admin/staff').then(list => {
@@ -194,6 +202,7 @@
       CAN = me.can;
       $('#who').textContent = me.name + ' · ' + me.roleName;
       document.querySelectorAll('[data-need]').forEach(t => t.hidden = !CAN[t.dataset.need]);
+      $('#backupBox').hidden = !CAN.backup;
       $('#loginBox').hidden = true; $('#app').hidden = false; $('#staffNav').hidden = false;
       tab(CAN.dashboard ? 'dash' : 'board'); render(); renderLeads();
       await refresh(); openFromHash();

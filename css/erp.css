@@ -114,3 +114,6 @@ body.staff{background:#f3efe9}
 .dtip{position:absolute;z-index:5;pointer-events:none;background:#1f1a17;color:#fff;font-size:12px;line-height:1.5;padding:8px 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media (max-width:1100px){.dtiles{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:760px){.dtiles{grid-template-columns:1fr 1fr}.dgrid{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 100px}}
+.backup-box{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:var(--r);padding:14px 18px;margin-bottom:14px}
+.backup-box p{margin:4px 0 0;max-width:760px}
+@media (max-width:760px){.backup-box{flex-direction:column;align-items:stretch}}

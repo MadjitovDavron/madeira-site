@@ -48,3 +48,12 @@ Xodimlar panelida (`admin.html`) buyurtmani oching va **"QR yorliq"** tugmasini 
 ## 3D ko'rinish
 
 Konfiguratordagi **"🧊 3D ko'rinish"** tugmasi kiritilgan o'lchamlardan eshikning 3D modelini quradi: korobka, polotno (chizmadagi naqsh bilan), tanlangan eni bo'yicha profilli nalichnik (Hi-Tech'dan boshqa kolleksiyalarda karniz va tagliklar bilan), dobor, naveslar va ruchka. Eshik jihozlangan uy ichida turadi: bir tomonda koridor, bir tomonda xona. Eshikning ustiga bosilsa yoki "Eshikni ochish" tugmasi bosilsa, eshik ochiladi va yopiladi. Kod: `js/door3d.js`. three.js faqat tugma bosilganda yuklanadi (`js/vendor/three/`, MIT litsenziyasi). Sinov uchun `index.html?debug3d` ochilsa, `window.__d3` orqali sahnaga kirish mumkin.
+
+## Zaxira nusxa
+
+Xodimlar panelida (Dashboard bo'limi tepasida) **"💾 Zaxira nusxa → Yuklab olish"** tugmasi bor. Uni faqat administrator va direktor ko'radi. Bosilganda ikkita fayl yuklanadi:
+
+- `madeira-zaxira-<sana>.xlsx` — o'qish uchun: buyurtmalar, to'lovlar, bosqichlar tarixi, murojaatlar va xodimlar alohida varaqlarda;
+- `madeira-zaxira-<sana>.json` — to'liq nusxa (keyin tiklash uchun).
+
+Sessiyalar, kirish kodlari va maxfiy qiymatlar nusxaga kirmaydi. Har safar Telegram guruhiga nusxani kim olgani haqida xabar boradi. Excel kutubxonasi: `js/vendor/xlsx/` (SheetJS 0.20.3, Apache-2.0).
