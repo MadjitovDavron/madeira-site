@@ -11,3 +11,7 @@ ADMIN_URL = "https://admin.madeira.uz"
 [[kv_namespaces]]
 binding = "DB"
 id = "21e37e1ac2fa4ddb9f0df96d5afcc607"
+
+# CRM: har kuni 09:00 (Toshkent) da bugungi vazifalar Telegram guruhiga
+[triggers]
+crons = ["0 4 * * *"]

@@ -9,6 +9,7 @@
 const STAGES = ['Qabul qilindi', 'Kesish', "Frezerlash / yig'ish", "Shpon yoki bo'yash", 'Pardozlash, lak', 'Furnitura, qadoqlash', 'Tayyor (omborda)', 'Yetkazildi', "O'rnatildi"];
 
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(crmDigest(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -65,6 +66,12 @@ export default {
       if (url.pathname === '/api/logout' && req.method === 'POST') {
         await env.DB.delete('sess:' + str(req.headers.get('X-Session'), 60));
         return json({ ok: true });
+      }
+
+      // ---- ochiq: joriy prays (ERP "Sozlamalar"da qo'lda o'zgartiriladi; null = config.js dagi asl prays)
+      if (url.pathname === '/api/prices' && req.method === 'GET') {
+        const v = JSON.parse(await env.DB.get('cfg:prices') || 'null');
+        return json(v || { prices: null });
       }
 
       if (url.pathname === '/api/health') return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')), tgError: (await env.DB.get('cfg:lastError')) || null });
@@ -193,6 +200,18 @@ export default {
           await notify(env, `💾 Zaxira nusxa olindi: ${esc(who.name)} (${orders.length} buyurtma, ${leads.length} murojaat)`);
           return json({ app: 'madeira', version: 1, exportedAt: new Date().toISOString(), exportedBy: who.name, stages: STAGES, orders, leads, staff, telegramCustomers: tgcust, groupChat: await env.DB.get('cfg:chat') });
         }
+        // prays: faqat administrator o'zgartiradi. Oldingi holat bir qadam orqaga saqlanadi.
+        if (p === 'prices' && (req.method === 'PUT' || req.method === 'DELETE')) {
+          if (!rights(who.role).settings) return deny();
+          const old = await env.DB.get('cfg:prices');
+          if (old) await env.DB.put('cfg:pricesPrev', old);
+          if (req.method === 'DELETE') { await env.DB.delete('cfg:prices'); return json({ prices: null }); }
+          const b = await req.json().catch(() => null), pr = cleanPrices(b && b.prices);
+          if (!pr) return json({ error: "Prays noto'g'ri" }, 400);
+          const v = { prices: pr, updated: new Date().toISOString(), by: who.name };
+          await env.DB.put('cfg:prices', JSON.stringify(v));
+          return json(v);
+        }
         if (p === 'dashboard' && req.method === 'GET') {
           if (!rights(who.role).dashboard) return deny();
           const orders = await listAll(env, 'order:', true), leads = await listAll(env, 'lead:', true);
@@ -224,6 +243,76 @@ export default {
           return json({ ok: (await r.json()).ok, bot: await botName(env), chat: !!(await env.DB.get('cfg:chat')), code });
         }
         if (p === 'test' && req.method === 'POST') { await notify(env, '🔔 Sinov xabari: MADEIRA serveri ishlayapti.'); return json({ ok: true, chat: !!(await env.DB.get('cfg:chat')) }); }
+        // ---- CRM: mijozlar (telefon raqami bo'yicha bitta karta: murojaatlar + buyurtmalar + izohlar + holat) ----
+        if (p === 'clients' || p.startsWith('client')) {
+          if (!rights(who.role).leads) return deny();
+          const money = rights(who.role).money;
+          if (p === 'clients' && req.method === 'GET') {
+            const [recs, leads, orders, staff] = await Promise.all([listAll(env, 'client:', true), listAll(env, 'lead:', true), listAll(env, 'order:', true), listAll(env, 'staff:', false)]);
+            const map = {};
+            const get = (p9, name, phone, at) => {
+              const c = map[p9] || (map[p9] = { phone9: p9, phone: phone || '+998' + p9, name: name || '', created: at, lastAt: at, leads: 0, orders: 0, sumUsd: 0, paid: 0, lastModel: null, source: null });
+              if (!c.name && name) c.name = name;
+              if (at && (!c.created || at < c.created)) c.created = at;
+              if (at && (!c.lastAt || at > c.lastAt)) c.lastAt = at;
+              return c;
+            };
+            leads.forEach(l => { const p9 = phone9(l.phone); if (!p9) return; const c = get(p9, l.name, l.phone, l.created); c.leads++; c.leadOpen = c.leadOpen || !l.done; if (l.model && !c.lastModel) c.lastModel = l.model; c.source = c.source || 'sayt'; });
+            orders.forEach(o => { const p9 = phone9(o.customer.phone); if (!p9) return; const c = get(p9, o.customer.name, o.customer.phone, o.created); c.orders++; c.sumUsd += +o.priceUsd || 0; c.paid += +o.paid || 0; if (!c.lastModel) c.lastModel = o.items[0].model; c.source = c.source || (o.source === 'ERP' ? 'ERP' : 'sayt'); });
+            recs.forEach(r => { const c = get(r.phone9, r.name, r.phone, r.created); Object.assign(c, { name: r.name || c.name, status: r.status, manager: r.manager || null, nextAt: r.nextAt || null, nextNote: r.nextNote || '', address: r.address || '', source: r.source || c.source, notes: (r.notes || []).length, updated: r.updated }); if (r.updated && r.updated > c.lastAt) c.lastAt = r.updated; });
+            const list = Object.values(map).map(c => {
+              c.status = effStatus(c.status, c.orders, c.leadOpen);
+              if (!money) { delete c.sumUsd; delete c.paid; } else c.debt = Math.max(0, Math.round((c.sumUsd - c.paid) * 100) / 100);
+              return c;
+            }).sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1));
+            const managers = staff.filter(s => ['admin', 'direktor', 'menejer'].includes(s.role)).map(s => s.name);
+            if (who.owner && !managers.includes(who.name)) managers.unshift(who.name);
+            return json({ clients: list, statuses: CRM_STATUS, managers, me: who.name });
+          }
+          if (p === 'client' && req.method === 'POST') {
+            const b = await req.json().catch(() => ({})), p9 = phone9(b.phone);
+            if (!p9 || !str(b.name, 80)) return json({ error: 'Ism va telefon (9 raqam) kerak' }, 400);
+            const old = JSON.parse(await env.DB.get('client:' + p9) || 'null');
+            if (old) return json({ error: 'Bu raqamli mijoz bor', phone9: p9 }, 409);
+            const now = new Date().toISOString();
+            const c = { phone9: p9, phone: '+998' + p9, name: str(b.name, 80), status: CRM_STATUS[b.status] ? b.status : 'yangi', source: str(b.source, 40) || "qo'lda", manager: str(b.manager, 60) || who.name, address: str(b.address, 160), created: now, updated: now, notes: [] };
+            if (str(b.note, 1000)) c.notes.push({ at: now, by: who.name, kind: 'note', text: str(b.note, 1000) });
+            await env.DB.put('client:' + p9, JSON.stringify(c));
+            return json({ ok: true, client: c });
+          }
+          const p9 = phone9(decodeURIComponent(p.slice(7)));
+          if (!p9) return json({ error: 'Telefon' }, 400);
+          if (req.method === 'GET') {
+            const [rec, leads, orders] = await Promise.all([env.DB.get('client:' + p9), listAll(env, 'lead:', true), listAll(env, 'order:', true)]);
+            const r = JSON.parse(rec || 'null'), ls = leads.filter(l => phone9(l.phone) === p9), os = orders.filter(o => phone9(o.customer.phone) === p9).map(o => forRole(o, who.role));
+            if (!r && !ls.length && !os.length) return json({ error: 'Topilmadi' }, 404);
+            const base = r || { phone9: p9, phone: (os[0] && os[0].customer.phone) || (ls[0] && ls[0].phone) || '+998' + p9, name: (os[0] && os[0].customer.name) || (ls[0] && ls[0].name) || '', notes: [], address: (os[0] && os[0].customer.address) || '' };
+            base.status = effStatus(r && r.status, os.length, ls.some(l => !l.done));
+            if (!money) os.forEach(o => { delete o.priceUsd; delete o.paid; delete o.payments; });
+            return json({ client: base, leads: ls, orders: os });
+          }
+          if (req.method === 'PUT') {
+            const b = await req.json().catch(() => ({})), now = new Date().toISOString();
+            let c = JSON.parse(await env.DB.get('client:' + p9) || 'null');
+            if (!c) {
+              // kartani birinchi marta saqlash: ism va telefonni murojaat yoki buyurtmadan olamiz
+              const ls = (await listAll(env, 'lead:', true)).filter(l => phone9(l.phone) === p9), os = (await listAll(env, 'order:', true)).filter(o => phone9(o.customer.phone) === p9);
+              c = { phone9: p9, phone: '+998' + p9, name: (os[0] && os[0].customer.name) || (ls[0] && ls[0].name) || '', source: ls.length ? 'sayt' : (os.length ? 'ERP' : "qo'lda"), created: (ls.concat(os).map(x => x.created).sort()[0]) || now, notes: [] };
+              c.status = effStatus(null, os.length, ls.some(l => !l.done));
+            }
+            const log = (kind, text) => c.notes.push({ at: now, by: who.name, kind, text: str(text, 1000) });
+            if (b.name !== undefined && str(b.name, 80)) c.name = str(b.name, 80);
+            if (b.address !== undefined) c.address = str(b.address, 160);
+            if (b.status !== undefined && CRM_STATUS[b.status] && b.status !== c.status) { log('status', `${CRM_STATUS[c.status] || c.status || '—'} → ${CRM_STATUS[b.status]}`); c.status = b.status; }
+            if (b.manager !== undefined && str(b.manager, 60) !== (c.manager || '')) { c.manager = str(b.manager, 60); log('status', 'Menejer: ' + (c.manager || 'biriktirilmagan')); }
+            if (b.nextAt !== undefined) { const d = b.nextAt ? new Date(b.nextAt) : null; c.nextAt = d && !isNaN(d) ? d.toISOString() : null; c.nextNote = str(b.nextNote, 200); }
+            if (b.note && str(b.note.text, 1000)) log(['note', 'call', 'zamer', 'meet'].includes(b.note.kind) ? b.note.kind : 'note', b.note.text);
+            if (c.notes.length > 300) c.notes = c.notes.slice(-300);
+            c.updated = now;
+            await env.DB.put('client:' + p9, JSON.stringify(c));
+            return json({ ok: true, client: c });
+          }
+        }
         if (p === 'leads' && req.method === 'GET') return json(await listAll(env, 'lead:', true));
         if (p.startsWith('lead/') && req.method === 'PUT') {
           const id = decodeURIComponent(p.slice(5));
@@ -306,6 +395,40 @@ const RIGHTS = {
   menejer:   { dashboard: false, leads: true,  money: true,  delete: false, settings: false, backup: false },
   usta:      { dashboard: false, leads: false, money: false, delete: false, settings: false, backup: false }
 };
+// Prays: faqat sonlar (yoki null — "yo'q") va qisqa nomlar; 3 qavatdan chuqur emas, 30 KB gacha
+function cleanPrices(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p).length > 30000) return null;
+  const num = v => v === null || v === '' ? null : (typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e10 ? Math.round(v * 1e4) / 1e4 : undefined);
+  const walk = (v, d) => {
+    if (Array.isArray(v)) { if (d > 3 || v.length > 4) return undefined; const a = v.map(num); return a.some(x => x === undefined) ? undefined : a; }
+    if (v && typeof v === 'object') {
+      if (d > 3) return undefined;
+      const o = {}; for (const k of Object.keys(v)) { if (k.length > 60) return undefined; const w = walk(v[k], d + 1); if (w === undefined) return undefined; o[k] = w; }
+      return o;
+    }
+    return num(v);
+  };
+  const r = walk(p, 0);
+  return r && typeof r === 'object' && typeof r.rate === 'number' && r.rate > 0 ? r : null;
+}
+// CRM voronkasi. Buyurtmasi bor mijoz kamida "Buyurtma" bosqichida ko'rinadi (rad etilganlar bundan mustasno).
+const CRM_STATUS = { yangi: 'Yangi', aloqa: "Bog'lanildi", zamer: 'Zamer', taklif: 'Narx berildi', buyurtma: 'Buyurtma', rad: 'Rad etdi' };
+const CRM_ORDER = ['yangi', 'aloqa', 'zamer', 'taklif', 'buyurtma'];
+function effStatus(st, orders, leadOpen) {
+  if (st === 'rad') return 'rad';
+  const auto = orders ? 'buyurtma' : (leadOpen === false ? 'aloqa' : 'yangi');
+  if (!CRM_STATUS[st]) return auto;
+  return CRM_ORDER.indexOf(st) < CRM_ORDER.indexOf(auto) ? auto : st;
+}
+// Har kuni ertalab (cron) guruhga: bugun va o'tib ketgan "keyingi qadam"lar
+async function crmDigest(env) {
+  const recs = await listAll(env, 'client:', false), end = new Date(); end.setUTCHours(18, 59, 59, 999);   // Toshkent bo'yicha kun oxiri
+  const due = recs.filter(c => c.nextAt && new Date(c.nextAt) <= end && c.status !== 'rad').sort((a, b) => (a.nextAt < b.nextAt ? -1 : 1));
+  if (!due.length) return;
+  const now = Date.now(), t = d => new Date(d).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const lines = due.slice(0, 40).map(c => `${new Date(c.nextAt) < now ? '🔴' : '🟡'} ${t(c.nextAt)} — <b>${esc(c.name || c.phone)}</b> ${esc(c.phone)}${c.nextNote ? ': ' + esc(c.nextNote) : ''}${c.manager ? ' · 👤 ' + esc(c.manager) : ''}`);
+  await notify(env, `📋 <b>Bugungi CRM vazifalari</b> (${due.length} ta)\n` + lines.join('\n') + (due.length > 40 ? `\n…yana ${due.length - 40} ta` : ''));
+}
 function rights(role) { return RIGHTS[role] || RIGHTS.usta; }
 async function staffAuth(env, req) {
   const key = req.headers.get('X-Admin-Key');

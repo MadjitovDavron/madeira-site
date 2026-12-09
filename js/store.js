@@ -1,17 +1,30 @@
 // Umumiy yordamchilar: sozlamalar, kurs, buyurtmalar (hozircha brauzer xotirasida — keyin ERP serveriga ulanadi)
 (function () {
   const C = window.MADEIRA_CONFIG;
-  const KEY_PRICES = 'madeira.prices', KEY_ORDERS = 'madeira.orders', KEY_RATE = 'madeira.usd';
+  const KEY_ORDERS = 'madeira.orders', KEY_RATE = 'madeira.usd';
 
-  // config.js dagi narxlar + ERP "Narxlar" sahifasida shu brauzerda kiritilgan o'zgarishlar
+  // Prays: config.js dagi asl prays, ustidan ERP "Sozlamalar"da administrator kiritgan joriy prays (serverda saqlanadi).
+  // Oxirgi olingan joriy prays brauzerda keshlanadi, shunda sahifa darhol ochiladi.
+  const KEY_LIVE = 'madeira.prices.live';
   function prices() {
-    let o = null;
-    try { o = JSON.parse(localStorage.getItem(KEY_PRICES) || 'null'); } catch (e) { }
     const p = JSON.parse(JSON.stringify(C.prices));
-    if (!o || typeof o !== 'object' || o.perM2) return p;   // eski formatdagi yozuvni e'tiborsiz qoldiramiz
-    return Object.assign(p, o);
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(KEY_LIVE) || 'null'); } catch (e) { }
+    return o && o.prices && typeof o.prices === 'object' ? Object.assign(p, o.prices) : p;
   }
-  function savePrices(p) { localStorage.setItem(KEY_PRICES, JSON.stringify(p)); }
+  function pricesInfo() { try { return JSON.parse(localStorage.getItem(KEY_LIVE) || 'null'); } catch (e) { return null; } }
+  // Serverdan joriy praysni oladi. O'zgargan bo'lsa true qaytaradi (sahifa qayta hisoblaydi).
+  async function loadPrices() {
+    if (!C.apiUrl) return false;
+    try {
+      const r = await fetch(C.apiUrl.replace(/\/$/, '') + '/api/prices', { cache: 'no-store' });
+      if (!r.ok) return false;
+      const v = await r.json(), before = localStorage.getItem(KEY_LIVE) || 'null', now = JSON.stringify(v && v.prices ? v : null);
+      if (now === 'null') localStorage.removeItem(KEY_LIVE); else localStorage.setItem(KEY_LIVE, now);
+      return before !== now;
+    } catch (e) { return false; }
+  }
+  function setLivePrices(v) { if (v && v.prices) localStorage.setItem(KEY_LIVE, JSON.stringify(v)); else localStorage.removeItem(KEY_LIVE); }
 
   async function usdRate() {
     try {
@@ -108,6 +121,6 @@
   const fmt =(n, d = 0) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  window.MadeiraStore = { prices, savePrices, usdRate, orders, saveOrders, addOrder, leads, saveLeads, addLead, me, favs, toggleFav, fmt, esc,
+  window.MadeiraStore = { prices, pricesInfo, loadPrices, setLivePrices, usdRate, orders, saveOrders, addOrder, leads, saveLeads, addLead, me, favs, toggleFav, fmt, esc,
     remote, api, submitOrder, submitLead, syncAdmin, setAdminKey, setStaffToken, hasAdminKey, clearAdmin };
 })();

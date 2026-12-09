@@ -30,7 +30,7 @@
     const add = (name, usd) => { if (usd === null || usd === undefined || isNaN(usd)) out.missing.push(name); else if (usd > 0) lines.push([name, usd]); };
     const tbl = (P.door || {})[p.col];
     const pair = tbl && tbl[p.finish];
-    if (!pair) {
+    if (!pair || pair[p.glass ? 1 : 0] == null) {
       out.priceUsd = null;
       out.missing.unshift(tbl ? 'bu qoplama uchun narx' : 'kolleksiya narxi');
     } else {
@@ -129,8 +129,25 @@
     // devor
     s += `<rect x="${X(-W / 2)}" y="${Y(0)}" width="${W * k}" height="${(h + top) * k}" fill="url(#hatch)" stroke="#999"/>`;
     s += `<rect x="${X(-w / 2)}" y="${Y(top)}" width="${w * k}" height="${h * k}" fill="#fff" stroke="#777" stroke-dasharray="4 3"/>`;
+    // Katalogdagi model bo'lsa — chizmada o'sha eshikning o'z rasmi (nalichnigi bilan), sxematik bezak o'rniga
+    const known = (window.MADEIRA_MODELS || []).some(m => m[0] === p.model);
+    if (known && leaves === 1) {
+      const base = location.hostname.indexOf('admin.') === 0 ? (C.siteUrl || 'https://madeira.uz') + '/' : '';
+      const src = `${base}assets/doors-cut/${encodeURIComponent(p.model)}.webp?v=6`;
+      const bw = +p.nal > 0 ? r.nalW : r.frameW, bh = +p.nal > 0 ? r.nalH : r.frameH;
+      const by = top + C.rules.mountGap + r.frameH - bh;   // pastki chegarasi pol bilan bir xil
+      s += `<image href="${src}" x="${X(-bw / 2)}" y="${Y(by)}" width="${bw * k}" height="${bh * k}" preserveAspectRatio="xMidYMax meet"/>`;
+      if (p.glass && !(window.MADEIRA_GLASS && MADEIRA_GLASS.has(p.model))) {
+        // ДО: polotnoning yuqori qismida oyna (rasmdagi eshik oynasiz bo'lsa ham farq ko'rinsin)
+        const ly = top + C.rules.mountGap + C.rules.frameWidth + C.rules.leafGapTop, lw = r.leafW * k, lh = r.leafH * k;
+        const gx = X(-r.leafW / 2) + lw * 0.2, gy = Y(ly) + lh * 0.1;
+        s += `<rect x="${gx}" y="${gy}" width="${lw * 0.6}" height="${lh * 0.38}" rx="3" fill="url(#glass)" fill-opacity=".88" stroke="#5b4a3c" stroke-width="2"/>` +
+          `<path d="M${gx + lw * 0.08} ${gy + lh * 0.3} L${gx + lw * 0.3} ${gy + lh * 0.04}" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>` +
+          `<text x="${gx + lw * 0.3}" y="${gy + lh * 0.2}" text-anchor="middle" class="note" fill="#2d4a5a">oyna</text>`;
+      }
+    } else {
     // nalichnik
-    if (+p.nal > 0) s += `<rect x="${X(-r.nalW / 2)}" y="${Y(top + h - r.frameH - (r.nalH - r.frameH))}" width="${r.nalW * k}" height="${r.nalH * k}" fill="${shade(color, -0.15)}" stroke="#333"/>`;
+    if (+p.nal > 0) s +=`<rect x="${X(-r.nalW / 2)}" y="${Y(top + h - r.frameH - (r.nalH - r.frameH))}" width="${r.nalW * k}" height="${r.nalH * k}" fill="${shade(color, -0.15)}" stroke="#333"/>`;
     // korobka
     const fy = top + C.rules.mountGap;
     s += `<rect x="${X(-r.frameW / 2)}" y="${Y(fy)}" width="${r.frameW * k}" height="${r.frameH * k}" fill="${shade(color, -0.25)}" stroke="#222"/>`;
@@ -151,6 +168,8 @@
       const nx = hr ? x + 1 : x + lw - 4;
       [0.12, 0.85].forEach(t => { s += `<rect x="${nx}" y="${y + lh * t}" width="3" height="12" fill="#888"/>`; });
     }
+    }
+    const fy = top + C.rules.mountGap, ly = fy + C.rules.frameWidth + C.rules.leafGapTop, handleRight = p.hingeSide === 'chap';
     // o'lchamlar
     s += dim(X(-w / 2), Y(top + h), X(w / 2), Y(top + h), `proyom ${w}`, 28, false);
     s += dim(X(-w / 2), Y(top), X(-w / 2), Y(top + h), `proyom ${h}`, -(X(-w / 2) - X(-W / 2)) - 22, true);

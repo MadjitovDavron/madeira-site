@@ -24,7 +24,13 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Store","name":"MADEIRA","alternateName":"Madeira eshiklari","description":"Eshik fabrikasi: ichki eshiklar, nalichnik, dobor va o'rnatish xizmati","url":"https://madeira.uz/","logo":"https://madeira.uz/assets/icons/icon-512.png","image":"https://madeira.uz/assets/icons/og-image.png","telephone":"+998909218333","address":{"@type":"PostalAddress","addressLocality":"Samarqand","addressCountry":"UZ"},"areaServed":"UZ","sameAs":["https://www.instagram.com/madeira_doors/","https://t.me/Madeira_doors"]}
 </script>
-<link rel="stylesheet" href="css/style.css?v=8">
+<script>
+  // kunduzgi / tungi rejim sahifa chizilishidan oldin (js/theme.js tugmani boshqaradi)
+  (function () { var t = null; try { t = localStorage.getItem('madeira.theme'); } catch (e) { }
+    if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <header class="top">
@@ -39,6 +45,7 @@
       <a href="#aloqa">Aloqa</a>
       <a href="kabinet.html">Kabinet</a>
     </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Tungi rejim" title="Tungi rejim"><svg class="sun" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="moon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
   </div>
 </header>
 
@@ -274,9 +281,11 @@
 
 <script src="js/config.js?v=7"></script>
 <script src="js/catalog.js?v=7"></script>
-<script src="js/store.js?v=7"></script>
-<script src="js/door.js?v=7"></script>
-<script src="js/door-colors.js?v=1"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/catalog-glass.js?v=1"></script>
+<script src="js/store.js?v=8"></script>
+<script src="js/door.js?v=11"></script>
+<script src="js/door-colors.js?v=2"></script>
+<script src="js/theme.js?v=1"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>

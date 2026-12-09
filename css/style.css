@@ -249,3 +249,40 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 .col-card .imgs{--fl:40px}
 /* plintus eshik rangida (--pl kartochkaga app.js beradi) */
 .card::before{content:"";position:absolute;z-index:0;left:0;right:0;bottom:calc(40cqw + 36px);height:3.4cqw;background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 35%,rgba(0,0,0,.28)),var(--pl,#fbf8f3);pointer-events:none}
+
+/* ---- Kunduzgi / tungi rejim tugmasi (sayt, kabinet va xodimlar paneli uchun umumiy) ---- */
+.theme-btn{margin-left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,162,74,.45);background:transparent;color:var(--gold2);display:inline-grid;place-items:center;cursor:pointer;flex:none;transition:background .15s,transform .3s}
+.theme-btn:hover{background:rgba(255,255,255,.08)}
+.theme-btn:active{transform:rotate(25deg)}
+.theme-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.theme-btn .moon{display:none}
+html[data-theme=dark] .theme-btn .sun{display:none}
+html[data-theme=dark] .theme-btn .moon{display:block}
+html[data-theme=dark]{color-scheme:dark}
+
+/* ---- Saytning tungi rejimi: to'q iliq-jigarrang fon, oltin sarlavhalar. Eshik suratlari o'zgarmaydi. ---- */
+html[data-theme=dark] body:not(.staff){--cream:#15110f;--ink:#f1e9df;--mut:#a99d93;--line:#3a312d;--surf:#211b19;--surf2:#2a2321;--head:#e6c878;background:var(--cream);color:var(--ink)}
+html[data-theme=dark] body:not(.staff) .alt{background:#1b1614}
+html[data-theme=dark] body:not(.staff) :is(h2,.col-card h3,.order-form h3,.md-info h3,.shop h3,.kab-card h2,.kab-card h3){color:var(--head)}
+html[data-theme=dark] body:not(.staff) a:not(.btn):not(.logo){color:#e9b9c4}
+html[data-theme=dark] body:not(.staff) :is(.top,.foot,.topbar,.stats) a,html[data-theme=dark] body:not(.staff) nav a{color:#eadfd2}
+html[data-theme=dark] body:not(.staff) :is(.col-card,.chip,.cfg-form fieldset,.cfg-out,.steps li,.contact-note,.works figure,.shop,.socials a,.d3-bar,.kab-card,dialog){background:var(--surf);color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] body:not(.staff) :is(input,select,textarea){background:#1b1614;color:var(--ink);border-color:#4a3f39}
+html[data-theme=dark] body:not(.staff) .chip.on{background:#7a1a2c;border-color:#7a1a2c;color:#fff}
+html[data-theme=dark] body:not(.staff) .price{background:var(--surf2)}
+html[data-theme=dark] body:not(.staff) .price .locked{color:#7d7068}
+html[data-theme=dark] body:not(.staff) .warn p{background:rgba(227,160,8,.12)}
+html[data-theme=dark] body:not(.staff) .md-btns .btn-line{color:var(--head)}
+html[data-theme=dark] body:not(.staff) .btn-line:not(.hero-btns .btn-line){color:var(--ink)}
+html[data-theme=dark] body:not(.staff) .sw{border-color:var(--surf);box-shadow:0 0 0 1px #5a4d46}
+html[data-theme=dark] body:not(.staff) .d3-view{background:#26201d}
+html[data-theme=dark] body:not(.staff) .d3-load{color:#b9aa9c}
+html[data-theme=dark] body:not(.staff) .col-card:hover,html[data-theme=dark] body:not(.staff) .card:hover{box-shadow:0 10px 30px rgba(0,0,0,.5)}
+html[data-theme=dark] body:not(.staff) dialog::backdrop{background:rgba(0,0,0,.72)}
+html[data-theme=dark] body:not(.staff) .md-x{color:#b9aa9c}
+/* kabinet */
+html[data-theme=dark] body:not(.staff) .ko-bar{background:#2f2724}
+html[data-theme=dark] body:not(.staff) .ko-steps li{background:#2a2321}
+html[data-theme=dark] body:not(.staff) .ko-steps li.done{background:rgba(111,207,151,.14);color:#6fcf97}
+html[data-theme=dark] body:not(.staff) :is(.cfg-form legend,.steps b){color:var(--head)}
+html[data-theme=dark] body:not(.staff) .drawing{background:#f4efe7;border-radius:10px;padding:10px}

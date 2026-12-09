@@ -4,7 +4,7 @@
   const $ = s => document.querySelector(s), esc = S.esc;
   // plintus rangi = eshik nalichnigi rangi (js/door-colors.js)
   const plc = code => (window.DOOR_COLORS || {})[code] || '#fbf8f3';
-  const img = code => `assets/doors-p/${encodeURIComponent(code)}.webp?v=4`;   // fonsiz eshik (tools/cutout.js)
+  const img = code => `assets/doors-cut/${encodeURIComponent(code)}.webp?v=6`;   // fonsiz eshik (tools/cutout.js)
   const colOrder = ['E', 'P', 'S', 'H'];
   let rate = { rate: null };
 
@@ -159,11 +159,16 @@
   // konfigurator
   const form = $('#cfgForm');
   form.col.innerHTML = colOrder.map(k => `<option value="${k}">${C.collections[k].name}</option>`).join('');
-  const PR = S.prices();
+  let PR = S.prices();
   const opts = (obj, none) => (none ? `<option value="">${none}</option>` : '') + Object.keys(obj || {}).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
-  form.nalType.innerHTML = opts(PR.nalichnik); form.nalType.value = 'T-8 × 120';
-  form.lock.innerHTML = opts(PR.locks, 'Kerak emas'); form.lock.value = 'Melloni (katta)';
-  form.hinge.innerHTML = opts(PR.hinges, 'Kerak emas'); form.hinge.value = 'Apek';
+  function fillPriceOpts() {
+    const keep = sel => sel.value, set = (sel, v, def) => { const vals = [...sel.options].map(o => o.value); sel.value = vals.includes(v) ? v : (vals.includes(def) ? def : vals[0]); };
+    const n = keep(form.nalType), l = keep(form.lock), h = keep(form.hinge);
+    form.nalType.innerHTML = opts(PR.nalichnik); set(form.nalType, n, 'T-8 × 120');
+    form.lock.innerHTML = opts(PR.locks, 'Kerak emas'); set(form.lock, l, 'Melloni (katta)');
+    form.hinge.innerHTML = opts(PR.hinges, 'Kerak emas'); set(form.hinge, h, 'Apek');
+  }
+  fillPriceOpts();
   function fillFinish() {
     const t = (PR.door || {})[form.col.value], keep = form.finish.value;
     const keys = t ? Object.keys(t) : Object.keys(C.finishes);
@@ -197,7 +202,7 @@
     $('#d3Open').textContent = '🚪 Eshikni ochish';
     $('#d3Dlg').showModal();
     try {
-      const mod = await import(new URL('js/door3d.js', document.baseURI).href);
+      const mod = await import(new URL('js/door3d.js?v=4', document.baseURI).href);
       d3 = await mod.show($('#d3View'), p, r);
       d3.onToggle = open => { $('#d3Open').textContent = open ? '🚪 Eshikni yopish' : '🚪 Eshikni ochish'; };
     } catch (e) {
@@ -210,13 +215,20 @@
   $('#d3Close').addEventListener('click', () => $('#d3Dlg').close());
   $('#d3Dlg').addEventListener('close', () => { if (d3) { d3.dispose(); d3 = null; } });
 
+  let lastModel = null;
   function update() {
+    // model almashganda "Oynali" belgisi modelning o'ziga qarab qo'yiladi (katalog rasmida oyna bormi)
+    const code = form.model.value.trim().toUpperCase();
+    if (code !== lastModel) { lastModel = code; if (window.MADEIRA_GLASS && MODELS.some(x => x.code === code)) form.glass.checked = MADEIRA_GLASS.has(code); }
     const p = params(), r = D.calc(p, S.prices());
     last = { p, r };
     const m = MODELS.find(x => x.code === p.model);
     $('#pickImg').src = m ? img(m.code) : img(MODELS.find(x => x.col === p.col).code);
     $('#drawing').innerHTML = D.svg(p, r);
-    $('#warn').innerHTML = (m ? '' : `<p>"${esc(p.model)}" kodli model katalogda yo'q.</p>`) + r.warn.map(w => `<p>${esc(w)}</p>`).join('');
+    const photoGlass = m && window.MADEIRA_GLASS && MADEIRA_GLASS.has(m.code);
+    $('#warn').innerHTML = (m ? '' : `<p>"${esc(p.model)}" kodli model katalogda yo'q.</p>`) +
+      (m && photoGlass && !p.glass ? `<p>Rasmda bu model oynali. Siz oynasiz (ДГ) variantni tanladingiz: oyna o'rniga yog'och panel qo'yiladi.</p>` : '') +
+      (m && !photoGlass && p.glass ? `<p>Bu model katalogda oynasiz. Oynali (ДО) variant chizmada taxminiy ko'rsatilgan, oyna shakli zamerda kelishiladi.</p>` : '') + r.warn.map(w => `<p>${esc(w)}</p>`).join('');
     const colName = (C.colors.find(c => c.id === p.color) || {}).name;
     $('#spec').innerHTML = [
       ['Model', `${C.collections[p.col].name} ${p.model}${p.glass ? ', oynali' : ''}`],
@@ -303,4 +315,6 @@
   ].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 
   renderGrid(); update();
+  // joriy prays serverdan (ERP'da o'zgartirilgan bo'lsa) — kelgach qayta hisoblaymiz
+  S.loadPrices().then(changed => { if (changed) { PR = S.prices(); fillPriceOpts(); fillFinish(); update(); } });
 })();

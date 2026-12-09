@@ -84,6 +84,19 @@ function skyCanvas() {
   });
 }
 
+// Katalog rasmidan faqat polotnoni (nalichnik va karnizsiz) kesib olamiz. Chegaralar kolleksiya bo'yicha rasmlarda o'lchangan.
+const LEAF_BOX = { P: [0.115, 0.89, 0.1], E: [0.115, 0.89, 0.07], S: [0.115, 0.89, 0.11], H: [0.06, 0.94, 0.05] };
+async function photoFace(code, col, r) {
+  const base = location.hostname.indexOf('admin.') === 0 ? (C.siteUrl || 'https://madeira.uz') + '/' : '';
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.src = base + 'assets/doors-cut/' + encodeURIComponent(code) + '.webp?v=6';
+  await img.decode();
+  const [x0, x1, y0] = LEAF_BOX[col] || LEAF_BOX.P, W = img.naturalWidth, H = img.naturalHeight;
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * r.leafH / r.leafW);
+  c.getContext('2d').drawImage(img, W * x0, H * y0, W * (x1 - x0), H * (1 - y0) - 1, 0, 0, c.width, c.height);
+  return c;
+}
+
 async function svgToCanvas(svg, width) {
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -264,11 +277,17 @@ export async function show(host, p, r) {
   });
 
   // ---- polotno(lar) ----
-  const face = await svgToCanvas(D.leafSvg(p, r), 640);
-  const fg = face.getContext('2d');
-  fg.globalCompositeOperation = 'multiply'; fg.globalAlpha = 0.9;
-  fg.drawImage(grainCanvas(256, 1024, 3), 0, 0, face.width, face.height);
-  fg.globalCompositeOperation = 'source-over'; fg.globalAlpha = 1;
+  // Katalogdagi bir tabaqali model: polotno yuzasi o'sha modelning fotosuratidan (chizmadagi bilan bir xil)
+  let photo = false;
+  let face = leaves === 1 && (window.MADEIRA_MODELS || []).some(m => m[0] === p.model) ? await photoFace(p.model, p.col, r).catch(() => null) : null;
+  photo = !!face;
+  if (!face) {
+    face = await svgToCanvas(D.leafSvg(p, r), 640);
+    const fg = face.getContext('2d');
+    fg.globalCompositeOperation = 'multiply'; fg.globalAlpha = 0.9;
+    fg.drawImage(grainCanvas(256, 1024, 3), 0, 0, face.width, face.height);
+    fg.globalCompositeOperation = 'source-over'; fg.globalAlpha = 1;
+  }
   const faceTex = tex(face);
   const faceBack = tex(face, -1, 1); faceBack.offset.x = 1;
   const mFace = std({ map: faceTex, bumpMap: faceTex, bumpScale: 1.2, roughness: 0.45 });
@@ -289,7 +308,7 @@ export async function show(host, p, r) {
     doorPick.push(leaf);
     [0.1, 0.5, 0.88].forEach(t => add(new THREE.CylinderGeometry(0.007, 0.007, 0.1, 16), mMetal, 0, ly + lh * t, 0.002 * openSide, pivot));
     const hx = dirX * (lw - 0.065);
-    [1, -1].forEach(s => {
+    if (!photo) [1, -1].forEach(s => {   // fotoda ruchka allaqachon bor
       const zf = leafZ + s * lt / 2;
       const part = (geo, x, y, z, rot) => { const m = add(geo, mMetal, x, y, z, pivot); if (rot) m.rotation.set(...rot); doorPick.push(m); return m; };
       part(new THREE.CylinderGeometry(0.026, 0.026, 0.008, 32), hx, 1.0, zf + s * 0.004, [Math.PI / 2, 0, 0]);

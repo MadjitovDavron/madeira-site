@@ -3,7 +3,7 @@
   const $ = s => document.querySelector(s), esc = S.esc;
   // admin.madeira.uz da eshik rasmlari asosiy saytdan olinadi (nusxalanmaydi)
   const IMG_BASE = location.hostname.indexOf('admin.') === 0 ? (C.siteUrl || 'https://madeira.uz') + '/' : '';
-  const img = code => `${IMG_BASE}assets/doors-p/${encodeURIComponent(code)}.webp?v=4`;
+  const img = code => `${IMG_BASE}assets/doors-cut/${encodeURIComponent(code)}.webp?v=6`;
   const LATE_DAYS = 21;   // shu kundan ko'p ketgan va hali tayyor bo'lmagan buyurtma qizil bo'ladi
 
   // tablar
@@ -13,7 +13,8 @@
     if (name === 'settings') renderPrices();
     if (name === 'staff') loadStaff();
     if (name === 'dash') loadDash();
-    $('#kpis').hidden = name === 'dash';
+    if (name === 'crm' && window.MadeiraCRM) window.MadeiraCRM.load();
+    $('#kpis').hidden = name === 'dash' || name === 'crm';
   }
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => { e.preventDefault(); tab(t.dataset.tab); }));
 
@@ -129,7 +130,10 @@
       leaves: +f.leaves.value, hingeSide: f.hingeSide.value, swing: f.swing.value, qty: Math.max(1, +f.qty.value || 1), finish: f.finish.value,
       nal: +f.nal.value, nalType: f.nalType.value, dobor: f.dobor.checked, lock: f.lock.value, hinge: f.hinge.value, install: f.install.checked };
   }
+  let lastNewModel = null;
   function calcNew() {
+    const code = NF.model.value.trim().toUpperCase();
+    if (code !== lastNewModel) { lastNewModel = code; if (window.MADEIRA_GLASS && MODELS.some(x => x.code === code)) NF.glass.checked = MADEIRA_GLASS.has(code); }
     const p = newParams(), r = D.calc(p, S.prices());
     $('#newCalc').innerHTML = `Polotno ${r.leafW}×${r.leafH} mm · korobka ${r.frameW}×${r.frameH} mm · prays bo'yicha: <b>${r.priceUsd == null ? "narx yo'q" : S.fmt(r.priceUsd, 2) + ' $'}</b>` +
       (r.warn.length ? '<br>⚠ ' + r.warn.map(esc).join('<br>⚠ ') : '') + (r.missing.length && r.priceUsd != null ? '<br>Hisobga kirmadi: ' + r.missing.map(esc).join(', ') : '');
@@ -164,7 +168,7 @@
       priceUsd: price, rate: r.rate || S.prices().rate, paid, leadId: newLead ? newLead.id : undefined
     };
     const btn = $('#newSave'); btn.disabled = true;
-    const done = no => { btn.disabled = false; $('#newDlg').close(); tab('list'); open(no); };
+    const done = no => { btn.disabled = false; $('#newDlg').close(); if (window.MadeiraCRM) window.MadeiraCRM.refresh(); tab('list'); open(no); };
     if (S.remote) {
       S.api('admin/order', { method: 'POST', body }).then(j => S.syncAdmin(CAN.leads).then(() => { render(); renderLeads(); done(j.order.no); }))
         .catch(err => { btn.disabled = false; if (err.status === 401 || err.status === 403) fail(err); else alert('Saqlanmadi: ' + err.message); });
@@ -267,22 +271,95 @@
   }
   window.addEventListener('hashchange', openFromHash);
 
-  // narxlar
+  // ---- narxlar: administrator shu yerda qo'lda o'zgartiradi, "Saqlash" bilan serverga yoziladi va sayt darhol yangi praysni oladi ----
+  let PE = null;   // tahrirlanayotgan nusxa
+  const num = v => { const t = String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.'); return t === '' ? null : (isFinite(+t) && +t >= 0 ? +t : NaN); };
+  const inp = (path, v) => `<input class="pin" data-p="${esc(path)}" value="${v == null ? '' : v}" inputmode="decimal" placeholder="—">`;
+  const unsaved = () => { $('#pMsg').textContent = "O'zgarishlar saqlanmagan"; $('#pMsg').className = 'small warn'; };
   function renderPrices() {
-    const p = S.prices(), F = C.finishes, $f = n => n == null ? '—' : S.fmt(n, 2);
-    let h = `<table class="tbl ptbl"><thead><tr><th>Kolleksiya</th><th>Qoplama</th><th>ДГ, $/kv.m</th><th>ДО, $/kv.m</th><th>ДГ, so'm</th></tr></thead><tbody>`;
+    if (!PE) PE = S.prices();
+    const p = PE, F = C.finishes, info = S.pricesInfo();
+    let h = `<div class="pinfo">${info && info.updated ? `Joriy prays: <b>${new Date(info.updated).toLocaleString('ru-RU')}</b> da ${esc(info.by || '')} o'zgartirgan.` : "Hozir asl prays (\"Прайс\" varag'i) ishlayapti."} Bo'sh katak — "praysda yo'q", saytda "menejer hisoblaydi" deb chiqadi.</div>`;
+    h += `<h4>Eshik, $ / kv.m</h4><table class="tbl ptbl"><thead><tr><th>Kolleksiya</th><th>Qoplama</th><th>ДГ (oynasiz)</th><th>ДО (oynali)</th><th>ДГ, so'm / kv.m</th><th></th></tr></thead><tbody>`;
     ['E', 'P', 'S', 'H'].forEach(k => {
-      const t = (p.door || {})[k];
-      if (!t) { h += `<tr><td>${esc(C.collections[k].name)}</td><td colspan="4">praysda yo'q</td></tr>`; return; }
-      Object.keys(t).forEach(f => h += `<tr><td>${esc(C.collections[k].name)}</td><td>${esc(F[f] || f)}</td><td>${$f(t[f][0])}</td><td>${$f(t[f][1])}</td><td>${S.fmt(t[f][0] * p.rate)}</td></tr>`);
+      const t = (p.door || {})[k], name = esc(C.collections[k].name);
+      const free = Object.keys(F).filter(f => !(t && f in t));
+      const add = free.length ? `<select class="padd" data-col="${k}"><option value="">+ qoplama qo'shish</option>${free.map(f => `<option value="${f}">${esc(F[f])}</option>`).join('')}</select>` : '';
+      if (!t || !Object.keys(t).length) { h += `<tr><td>${name}</td><td colspan="4" class="small">praysda yo'q</td><td>${add}</td></tr>`; return; }
+      Object.keys(t).forEach((f, i) => h += `<tr><td>${i ? '' : name}</td><td>${esc(F[f] || f)}</td><td>${inp(`door.${k}.${f}.0`, t[f][0])}</td><td>${inp(`door.${k}.${f}.1`, t[f][1])}</td><td class="psom" data-som="door.${k}.${f}.0">${t[f][0] == null ? '—' : S.fmt(t[f][0] * p.rate)}</td><td><button class="pdel" type="button" data-del="door.${k}.${f}" title="O'chirish">×</button></td></tr>`);
+      if (add) h += `<tr><td></td><td colspan="5">${add}</td></tr>`;
     });
     h += '</tbody></table>';
-    const kv = (title, obj, unit) => `<h4>${title}</h4><table class="tbl ptbl">${Object.keys(obj || {}).map(k => `<tr><td>${esc(k)}</td><td>${S.fmt(obj[k], unit === '$' ? 2 : 0)} ${unit}</td></tr>`).join('')}</table>`;
-    h += kv('Nalichnik, $/p.m', p.nalichnik, '$') + kv('Qulflar', p.locks, "so'm") + kv('Naveslar', p.hinges, "so'm") +
-      kv("O'rnatish (tabaqa soni)", p.install, "so'm") +
-      kv('Boshqa', { 'Prays kursi': p.rate, 'Oyna, $/kv.m': p.glassM2, 'Obshivka, $/kv.m': p.obshivkaM2, "Obshivka yong'oq, $/kv.m": p.obshivkaOrexM2, "Dobor o'rnatish, so'm": p.installDobor, "Shpingalet, so'm": p.shpingalet }, '');
+    const kv = (title, key, unit, fixed) => `<div><h4>${title}</h4><table class="tbl ptbl pkv"><tbody>${Object.keys(p[key] || {}).map(n => `<tr><td>${fixed ? esc(n) : `<input class="pname" data-k="${key}" data-old="${esc(n)}" value="${esc(n)}">`}</td><td>${inp(`${key}.${n}`, p[key][n])} <span class="small">${unit}</span></td><td>${fixed ? '' : `<button class="pdel" type="button" data-del="${esc(key + '.' + n)}" title="O'chirish">×</button>`}</td></tr>`).join('')}
+      ${fixed ? '' : `<tr><td colspan="3"><button class="btn btn-line sm" type="button" data-new="${key}">+ qo'shish</button></td></tr>`}</tbody></table></div>`;
+    const one = [['rate', "Prays kursi, so'm / $"], ['glassM2', 'Oyna, $ / kv.m'], ['obshivkaM2', 'Obshivka (dobor), $ / kv.m'], ['obshivkaOrexM2', "Obshivka yong'oq, $ / kv.m"],
+      ['installDobor', "Dobor o'rnatish, so'm / eshik"], ['shpingalet', "Shpingalet, so'm"], ['hingesPerLeaf', 'Naves, dona / tabaqa'], ['nonStandardPct', "Nostandart o'lcham ustamasi, %"]];
+    h += `<h4>Asosiy</h4><table class="tbl ptbl pkv"><tbody>${one.map(([k, n]) => `<tr><td>${n}</td><td>${inp(k, p[k])}</td></tr>`).join('')}</tbody></table>`;
+    h += `<div class="pcols">${kv('Nalichnik, $ / pogon metr', 'nalichnik', '$')}${kv("Nalichnik yong'oq, $ / p.m", 'nalichnikOrex', '$')}${kv('Qulflar', 'locks', "so'm")}${kv('Naveslar', 'hinges', "so'm")}${kv("O'rnatish (tabaqa soni bo'yicha)", 'install', "so'm", true)}</div>`;
+    h += `<div class="pbar"><button class="btn btn-gold" id="pSave" type="button">Saqlash</button><button class="btn btn-line" id="pUndo" type="button">Bekor qilish</button><button class="btn btn-line" id="pReset" type="button">Asl praysga qaytarish</button><span id="pMsg" class="small"></span></div>`;
     $('#pgrid').innerHTML = h;
   }
+  // katakdagi qiymatlarni PE ga yig'adi; noto'g'ri katak qizil bo'ladi, ularning soni qaytadi
+  function readPrices() {
+    let bad = 0;
+    document.querySelectorAll('#pgrid .pin').forEach(el => {
+      const v = num(el.value), path = el.dataset.p.split('.');
+      el.classList.toggle('err', Number.isNaN(v)); if (Number.isNaN(v)) { bad++; return; }
+      let o = PE; for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+      o[path[path.length - 1]] = v;
+    });
+    document.querySelectorAll('#pgrid .pname').forEach(el => {
+      const k = el.dataset.k, old = el.dataset.old, nw = el.value.trim();
+      if (nw && nw !== old && !(nw in PE[k])) { const m = {}; Object.keys(PE[k]).forEach(x => m[x === old ? nw : x] = PE[k][x]); PE[k] = m; el.dataset.old = nw; }
+    });
+    return bad;
+  }
+  $('#pgrid').addEventListener('input', e => {
+    const el = e.target;
+    if (el.classList.contains('pname')) { unsaved(); return; }
+    if (!el.classList.contains('pin')) return;
+    el.classList.toggle('err', Number.isNaN(num(el.value)));
+    const rate = num(($('#pgrid [data-p="rate"]') || {}).value) || PE.rate;
+    document.querySelectorAll('#pgrid .psom').forEach(td => { const x = num(($(`#pgrid [data-p="${td.dataset.som}"]`) || {}).value); td.textContent = x == null || Number.isNaN(x) ? '—' : S.fmt(x * rate); });
+    unsaved();
+  });
+  $('#pgrid').addEventListener('change', e => {
+    const sel = e.target.closest('.padd'); if (!sel || !sel.value) return;
+    readPrices(); PE.door = PE.door || {}; PE.door[sel.dataset.col] = PE.door[sel.dataset.col] || {}; PE.door[sel.dataset.col][sel.value] = [null, null];
+    renderPrices(); unsaved();
+  });
+  $('#pgrid').addEventListener('click', async e => {
+    const del = e.target.closest('[data-del]'), nw = e.target.closest('[data-new]');
+    if (del) {
+      readPrices(); const path = del.dataset.del, i = path.indexOf('.');
+      if (path.startsWith('door.')) { const j = path.indexOf('.', 5), k = path.slice(5, j); delete PE.door[k][path.slice(j + 1)]; if (!Object.keys(PE.door[k]).length) PE.door[k] = null; }
+      else delete PE[path.slice(0, i)][path.slice(i + 1)];
+      renderPrices(); unsaved(); return;
+    }
+    if (nw) {
+      readPrices(); const k = nw.dataset.new; let n = 'Yangi', c = 2; while (n in PE[k]) n = 'Yangi ' + c++; PE[k][n] = null; renderPrices(); unsaved();
+      const last = [...document.querySelectorAll(`#pgrid .pname[data-k="${k}"]`)].pop(); if (last) { last.focus(); last.select(); }
+      return;
+    }
+    if (e.target.id === 'pUndo') { PE = null; renderPrices(); return; }
+    if (e.target.id === 'pReset') {
+      if (!confirm("Joriy prays o'chirilib, asl prays (\"Прайс\" varag'i) qaytadimi?")) return;
+      try { await S.api('admin/prices', { method: 'DELETE' }); S.setLivePrices(null); PE = null; renderPrices(); $('#pMsg').textContent = '✓ Asl prays qaytarildi'; $('#pMsg').className = 'small ok'; } catch (er) { fail(er); }
+      return;
+    }
+    if (e.target.id === 'pSave') {
+      if (readPrices()) { $('#pMsg').textContent = 'Qizil kataklarda xato: faqat son kiriting'; $('#pMsg').className = 'small warn'; return; }
+      if (!(PE.rate > 0)) { $('#pMsg').textContent = 'Prays kursini kiriting'; $('#pMsg').className = 'small warn'; return; }
+      // ikkala narxi bo'sh qoplama saytda ko'rinmaydi
+      Object.keys(PE.door || {}).forEach(k => { const t = PE.door[k]; if (!t) return; Object.keys(t).forEach(f => { if (t[f][0] == null && t[f][1] == null) delete t[f]; }); if (!Object.keys(t).length) PE.door[k] = null; });
+      const b = e.target; b.disabled = true;
+      try {
+        const v = await S.api('admin/prices', { method: 'PUT', body: { prices: PE } });
+        S.setLivePrices(v); PE = null; renderPrices();
+        $('#pMsg').textContent = '✓ Saqlandi. Saytda darhol yangi prays ishlaydi.'; $('#pMsg').className = 'small ok';
+      } catch (er) { fail(er); b.disabled = false; }
+    }
+  });
 
   // ---- dashboard (faqat rahbariyat va moliya: administrator, direktor, finansist, buxgalter) ----
   function loadDash() {
@@ -340,6 +417,8 @@
       document.querySelectorAll('[data-need]').forEach(t => t.hidden = !CAN[t.dataset.need]);
       $('#backupBox').hidden = !CAN.backup;
       $('#loginBox').hidden = true; $('#app').hidden = false; $('#staffNav').hidden = false;
+      await S.loadPrices(); PE = null;
+      if (window.MadeiraCRM) { window.MadeiraCRM.init({ S, C, esc, fail, openNew, openOrder: open, can: () => CAN }); if (CAN.leads) window.MadeiraCRM.load(); }
       tab(CAN.dashboard ? 'dash' : 'board'); render(); renderLeads();
       await refresh(); openFromHash();
     } catch (e) { if (e.status === 401) { S.clearAdmin(); showLogin(); } else showLogin("Server bilan aloqa yo'q: " + e.message); }
