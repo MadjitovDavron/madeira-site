@@ -371,13 +371,14 @@ function cleanOrder(b) {
 function orderText(o, env) {
   const it = o.items[0], c = it.calc;
   const som = o.priceUsd != null && o.rate ? Math.round(o.priceUsd * o.rate / 1000) * 1000 : null;
-  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  // xodimlar paneli: admin.madeira.uz (ADMIN_URL), bo'lmasa asosiy saytdagi admin.html
+  const admin = env.ADMIN_URL ? env.ADMIN_URL.replace(/\/$/, '') + '/' : env.SITE_URL ? env.SITE_URL.replace(/\/$/, '') + '/admin.html' : '';
   return `🆕 <b>Buyurtma ${esc(o.no)}</b>
 👤 ${esc(o.customer.name)} — ${esc(o.customer.phone)}${o.customer.address ? '\n📍 ' + esc(o.customer.address) : ''}
 🚪 №${esc(it.model)}${it.glass ? ' (oynali)' : ''}, ${it.qty} dona
 Proyom ${it.w}×${it.h} mm, devor ${it.wall} mm${c.leafW ? `\nPolotno ${c.leafW}×${c.leafH} mm` : ''}
 ${it.leaves === 2 ? 'Ikki tabaqali, ' : ''}${it.swing === 'tashqari' ? 'tashqariga' : 'ichkariga'}, naves ${it.hingeSide === 'ong' ? "o'ngda" : 'chapda'}
-${[it.finish && 'Qoplama: ' + it.finish, it.lock && 'Qulf: ' + it.lock, it.hinge && 'Naves: ' + it.hinge, it.install && "O'rnatish kerak"].filter(Boolean).map(esc).join('\n')}${som ? `\n💰 ${som.toLocaleString('ru-RU')} so'm` : ''}${o.note ? '\n💬 ' + esc(o.note) : ''}${site ? `\n<a href="${site}/admin.html#${o.no}">ERP'da ochish</a>` : ''}`;
+${[it.finish && 'Qoplama: ' + it.finish, it.lock && 'Qulf: ' + it.lock, it.hinge && 'Naves: ' + it.hinge, it.install && "O'rnatish kerak"].filter(Boolean).map(esc).join('\n')}${som ? `\n💰 ${som.toLocaleString('ru-RU')} so'm` : ''}${o.note ? '\n💬 ' + esc(o.note) : ''}${admin ? `\n<a href="${admin}#${o.no}">ERP'da ochish</a>` : ''}`;
 }
 
 async function nextNo(env) {

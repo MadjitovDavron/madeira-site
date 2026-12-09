@@ -1,0 +1,39 @@
+# Xodimlar panelini admin.madeira.uz ga chiqarish.
+# main ga har push bo'lganda panel fayllari MadjitovDavron/madeira-admin repozitoriysiga ko'chiriladi
+# (o'sha repo GitHub Pages orqali admin.madeira.uz da ochiladi). Panel kodi faqat shu repoda tahrirlanadi.
+name: Admin panel → admin.madeira.uz
+on:
+  push:
+    branches: [main]
+    paths: ['admin.html', 'css/**', 'js/**', '.github/workflows/admin.yml']
+  workflow_dispatch:
+concurrency: admin-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Panel fayllarini yig'ish
+        run: |
+          mkdir -p out/css out/js/vendor
+          cp admin.html out/index.html
+          sed -i 's#href="kabinet.html"#href="https://madeira.uz/kabinet.html"#' out/index.html
+          cp css/style.css css/erp.css out/css/
+          cp js/config.js js/catalog.js js/store.js js/door.js js/dashboard.js js/backup.js js/admin.js out/js/
+          cp -r js/vendor/qrcode.js js/vendor/xlsx out/js/vendor/
+          echo admin.madeira.uz > out/CNAME
+          printf 'User-agent: *\nDisallow: /\n' > out/robots.txt
+          touch out/.nojekyll
+      - name: madeira-admin ga yuborish
+        env:
+          KEY: ${{ secrets.ADMIN_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          cd out
+          git init -q -b main
+          git config user.name "madeira-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "madeira-site ${GITHUB_SHA::7} dan yangilandi"
+          git push -f git@github.com:MadjitovDavron/madeira-admin.git main

@@ -10,6 +10,7 @@ window.MADEIRA_CONFIG = {
 
   // Buyurtma serveri (Cloudflare Worker, worker/ papkasi). null = buyurtmalar faqat brauzerda saqlanadi.
   apiUrl: 'https://madeira-api.madjitovdavronjon.workers.dev',
+  siteUrl: 'https://madeira.uz',        // asosiy sayt (xodimlar paneli admin.madeira.uz dan rasmlarni shu yerdan oladi)
   hours: null,                        // ish vaqti, masalan "Du–Sha 9:00–18:00" (null = ko'rsatilmaydi)
 
   // Narxni ko'rish uchun mijoz telefon qoldiradi (muhtasham.uz dagi kabi). false = narx darhol ko'rinadi.

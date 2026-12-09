@@ -3,8 +3,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://madjitovdavron.github.io,https://madeira.uz,https://www.madeira.uz"
+ALLOWED_ORIGINS = "https://madeira.uz,https://www.madeira.uz,https://admin.madeira.uz,https://madjitovdavron.github.io"
 SITE_URL = "https://madeira.uz"
+ADMIN_URL = "https://admin.madeira.uz"
 
 # id `npx wrangler kv namespace create DB` buyrug'idan keyin yoziladi
 [[kv_namespaces]]
