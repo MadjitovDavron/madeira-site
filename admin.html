@@ -44,7 +44,7 @@
 </main>
 
 <main class="wrap erp" id="app" hidden>
-  <div class="demo-note" id="note"></div>
+  <div class="erp-bar"><div class="demo-note" id="note"></div><button class="btn btn-gold" id="newOrdBtn" type="button" data-need="money">+ Yangi buyurtma</button></div>
   <div class="kpis" id="kpis"></div>
 
   <section data-pane="dash" hidden>
@@ -60,7 +60,12 @@
   </section>
 
   <section data-pane="list" hidden>
-    <div class="list-tools"><input type="search" id="q" placeholder="Raqam, ism yoki telefon"></div>
+    <div class="list-tools">
+      <input type="search" id="q" placeholder="Raqam, ism, telefon yoki model">
+      <select id="fStage"><option value="">Barcha bosqichlar</option><option value="active">Faol (o'rnatilmagan)</option><option value="late">Kechikayotganlar</option></select>
+      <label class="chk" data-need="money"><input type="checkbox" id="fDebt"> Faqat qarzdorlar</label>
+      <span class="small" id="listN"></span>
+    </div>
     <table class="tbl" id="tbl"></table>
   </section>
 
@@ -100,10 +105,56 @@
 </main>
 
 <dialog id="ordDlg"><div class="order-form" id="ordBody"></div></dialog>
+<dialog id="newDlg">
+  <form class="order-form new-order" id="newForm" autocomplete="off">
+    <h3>Yangi buyurtma</h3>
+    <p class="small" id="newFrom"></p>
+    <fieldset><legend>Mijoz</legend>
+      <div class="grid2">
+        <label>Ism <input name="name" required maxlength="80"></label>
+        <label>Telefon <input name="phone" required inputmode="tel" placeholder="+998 90 123 45 67"></label>
+      </div>
+      <label>Manzil <input name="address" maxlength="160"></label>
+    </fieldset>
+    <fieldset><legend>Eshik</legend>
+      <div class="grid3">
+        <label>Kolleksiya <select name="col"></select></label>
+        <label>Model <input name="model" list="nModels" required maxlength="20"></label>
+        <label>Qoplama <select name="finish"></select></label>
+        <label>Rang <select name="color"></select></label>
+        <label>Proyom eni, mm <input name="w" type="number" required min="300" max="4000" value="900"></label>
+        <label>Proyom bo'yi, mm <input name="h" type="number" required min="1000" max="4000" value="2100"></label>
+        <label>Devor, mm <input name="wall" type="number" min="20" max="1000" value="120"></label>
+        <label>Tabaqa <select name="leaves"><option value="1">1</option><option value="2">2</option></select></label>
+        <label>Soni <input name="qty" type="number" min="1" max="500" value="1"></label>
+        <label>Naves tomoni <select name="hingeSide"><option value="chap">Chap</option><option value="ong">O'ng</option></select></label>
+        <label>Ochilishi <select name="swing"><option value="ichkari">Ichkariga</option><option value="tashqari">Tashqariga</option></select></label>
+        <label>Nalichnik <select name="nal"><option value="0">Yo'q</option><option value="1">1 tomon</option><option value="2" selected>2 tomon</option></select></label>
+        <label>Nalichnik turi <select name="nalType"></select></label>
+        <label>Qulf <select name="lock"></select></label>
+        <label>Naves <select name="hinge"></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" name="glass"> Oynali (ДО)</label>
+      <label class="chk"><input type="checkbox" name="dobor" checked> Dobor (devor qalin bo'lsa)</label>
+      <label class="chk"><input type="checkbox" name="install"> O'rnatish kerak</label>
+      <datalist id="nModels"></datalist>
+    </fieldset>
+    <fieldset><legend>Narx va to'lov</legend>
+      <p class="small" id="newCalc"></p>
+      <div class="grid2">
+        <label>Summa, $ (prays bo'yicha hisoblanadi, o'zgartirish mumkin) <input name="priceUsd" type="number" min="0" step="0.01"></label>
+        <label>Avans, $ <input name="paid" type="number" min="0" step="0.01" value="0"></label>
+      </div>
+      <label>Izoh <textarea name="note" rows="2" maxlength="400"></textarea></label>
+    </fieldset>
+    <div class="dlg-btns"><button class="btn btn-line" type="button" id="newCancel">Bekor qilish</button><button class="btn btn-gold" id="newSave">Saqlash</button></div>
+  </form>
+</dialog>
 <div id="labels"></div>
 
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/config.js"></script>
+<script src="js/catalog.js"></script>
 <script src="js/store.js"></script>
 <script src="js/door.js"></script>
 <script src="js/dashboard.js"></script>

@@ -35,7 +35,7 @@
   function addOrder(o) {
     const list = orders();
     const d = new Date(), ymd = d.toISOString().slice(2, 10).replace(/-/g, '');
-    const n = list.filter(x => x.no.indexOf('M-' + ymd) === 0).length + 1;
+    const n = list.filter(x => x.no.indexOf('M-' + ymd) === 0).reduce((m, x) => Math.max(m, parseInt(x.no.slice(9, 12), 10) || 0), 0) + 1;
     o.no = 'M-' + ymd + '-' + String(n).padStart(3, '0');
     o.created = d.toISOString();
     o.stage = 0;

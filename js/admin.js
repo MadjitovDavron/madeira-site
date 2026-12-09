@@ -18,6 +18,8 @@
   const days = o => (Date.now() - new Date(o.created)) / 864e5;
   const isLate = o => o.stage < 6 && days(o) > LATE_DAYS;
   const sumUsd = o => o.priceUsd || 0;
+  // 1000 so'mdan kam qoldiq (so'mda to'langanda yaxlitlash farqi) qarz hisoblanmaydi
+  const debtOf = o => { const d = sumUsd(o) - (o.paid || 0); return d * (o.rate || S.prices().rate || 13000) < 1000 ? 0 : d; };
   // huquqlar (serverdan whoami bilan keladi; server ham o'zi tekshiradi)
   let CAN = { leads: true, money: true, delete: true, settings: true };
 
@@ -37,21 +39,33 @@
       return `<div class="lane"><h4>${esc(st)} <span>${os.length}</span></h4>${os.map(card).join('')}</div>`;
     }).join('');
 
-    const q = ($('#q').value || '').toLowerCase();
-    const rows = list.filter(o => !q || (o.no + ' ' + o.customer.name + ' ' + o.customer.phone).toLowerCase().indexOf(q) >= 0);
-    $('#tbl').innerHTML = `<thead><tr><th>Raqam</th><th>Sana</th><th>Mijoz</th><th>Model</th><th>Soni</th><th>Bosqich</th>${CAN.money ? "<th>Summa, $</th><th>To'langan, $</th>" : ''}</tr></thead><tbody>` +
-      rows.map(o => { const it = o.items[0]; return `<tr data-no="${esc(o.no)}"><td>${esc(o.no)}</td><td>${new Date(o.created).toLocaleDateString('ru-RU')}</td><td>${esc(o.customer.name)}${o.customer.phone ? `<br><span class="small">${esc(o.customer.phone)}</span>` : ''}</td><td>${esc(it.model)}</td><td>${it.qty}</td><td>${esc(C.stages[o.stage])}</td>${CAN.money ? `<td>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd)}</td><td>${S.fmt(o.paid || 0)}</td>` : ''}</tr>`; }).join('') +
-      (rows.length ? '' : `<tr><td colspan="8">Buyurtma yo'q. Saytdagi konfigurator orqali birinchi buyurtmani bering.</td></tr>`) + '</tbody>';
+    const q = ($('#q').value || '').trim().toLowerCase(), fst = $('#fStage').value, onlyDebt = CAN.money && $('#fDebt').checked;
+    const rows = list.filter(o => (!q || [o.no, o.customer.name, o.customer.phone, o.items[0].model].join(' ').toLowerCase().indexOf(q) >= 0) &&
+      (!fst || (fst === 'active' ? o.stage < 8 : fst === 'late' ? isLate(o) : o.stage === +fst)) &&
+      (!onlyDebt || debtOf(o) > 0.005));
+    const cols = CAN.money ? 9 : 6, filtered = q || fst || onlyDebt;
+    $('#listN').textContent = filtered ? `${rows.length} ta topildi${CAN.money ? ' · qoldiq ' + S.fmt(rows.reduce((s, o) => s + debtOf(o), 0)) + ' $' : ''}` : '';
+    $('#tbl').innerHTML = `<thead><tr><th>Raqam</th><th>Sana</th><th>Mijoz</th><th>Model</th><th>Soni</th><th>Bosqich</th>${CAN.money ? "<th>Summa, $</th><th>To'langan, $</th><th>Qoldiq, $</th>" : ''}</tr></thead><tbody>` +
+      rows.map(o => { const it = o.items[0]; return `<tr data-no="${esc(o.no)}" class="${isLate(o) ? 'late' : ''}"><td>${esc(o.no)}</td><td>${new Date(o.created).toLocaleDateString('ru-RU')}</td><td>${esc(o.customer.name)}${o.customer.phone ? `<br><span class="small">${esc(o.customer.phone)}</span>` : ''}</td><td>${esc(it.model)}</td><td>${it.qty}</td><td>${esc(C.stages[o.stage])}</td>${CAN.money ? `<td>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd)}</td><td>${S.fmt(o.paid || 0)}</td><td class="${debtOf(o) > 0.005 ? 'debt' : ''}">${o.priceUsd == null ? '—' : S.fmt(debtOf(o))}</td>` : ''}</tr>`; }).join('') +
+      (rows.length ? '' : `<tr><td colspan="${cols}">${filtered ? "Shu shartlar bo'yicha buyurtma topilmadi." : "Buyurtma yo'q. Saytdagi konfigurator yoki \"+ Yangi buyurtma\" tugmasi orqali qo'shing."}</td></tr>`) + '</tbody>';
   }
+  $('#fStage').insertAdjacentHTML('beforeend', C.stages.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s)}</option>`).join(''));
+  $('#fStage').addEventListener('change', render);
+  $('#fDebt').addEventListener('change', render);
   function renderLeads() {
     const ls = S.leads();
     $('#leadsN').textContent = ls.filter(l => !l.done).length ? `(${ls.filter(l => !l.done).length})` : '';
-    $('#leadsTbl').innerHTML = `<thead><tr><th>Sana</th><th>Mijoz</th><th>Telefon</th><th>Model</th><th>Bog'lanildi</th></tr></thead><tbody>` +
+    $('#leadsTbl').innerHTML = `<thead><tr><th>Sana</th><th>Mijoz</th><th>Telefon</th><th>Model</th><th>Bog'lanildi</th><th>Buyurtma</th></tr></thead><tbody>` +
       ls.map(l => `<tr class="${l.done ? 'done' : ''}"><td>${new Date(l.created).toLocaleString('ru-RU')}</td><td>${esc(l.name || '—')}</td>
         <td><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></td><td>${esc(l.model || "qayta qo'ng'iroq")}</td>
-        <td><input type="checkbox" data-lead="${esc(l.id)}" ${l.done ? 'checked' : ''}></td></tr>`).join('') +
-      (ls.length ? '' : `<tr><td colspan="5">Murojaat yo'q.</td></tr>`) + '</tbody>';
+        <td><input type="checkbox" data-lead="${esc(l.id)}" ${l.done ? 'checked' : ''}></td>
+        <td>${l.orderNo ? `<a href="#" class="lnk" data-no="${esc(l.orderNo)}">${esc(l.orderNo)}</a>` : CAN.money ? `<button class="btn btn-line sm" type="button" data-mk="${esc(l.id)}">+ Buyurtma</button>` : ''}</td></tr>`).join('') +
+      (ls.length ? '' : `<tr><td colspan="6">Murojaat yo'q.</td></tr>`) + '</tbody>';
   }
+  $('#leadsTbl').addEventListener('click', e => {
+    const b = e.target.closest('[data-mk]'); if (!b) return;
+    const l = S.leads().find(x => x.id === b.dataset.mk); if (l) openNew(l);
+  });
   $('#leadsTbl').addEventListener('change', e => {
     const id = e.target.dataset.lead; if (!id) return;
     const done = e.target.checked;
@@ -64,8 +78,102 @@
     return `<div class="ocard${isLate(o) ? ' late' : ''}" data-no="${esc(o.no)}"><img src="${img(it.model)}" alt="">
       <div><b>${esc(o.no)}</b><br>${esc(o.customer.name)}<br>${esc(it.model)} · ${it.w}×${it.h} · ${it.qty} dona<br>${Math.floor(days(o))} kun</div></div>`;
   }
-  document.addEventListener('click', e => { const el = e.target.closest('[data-no]'); if (el && !e.target.closest('dialog')) open(el.dataset.no); });
+  document.addEventListener('click', e => { const el = e.target.closest('[data-no]'); if (el && !e.target.closest('dialog')) { e.preventDefault(); open(el.dataset.no); } });
   $('#q').addEventListener('input', render);
+
+  function moneyBlock(o) {
+    const rate = o.rate || S.prices().rate, pays = o.payments || [], edits = o.edits || [];
+    const som = v => rate && v != null ? ` <span class="small">(${S.fmt(Math.round(v * rate / 1000) * 1000)} so'm)</span>` : '';
+    return `<div class="money">
+      <div class="money-row"><div><span>Summa</span><b>${o.priceUsd == null ? '—' : S.fmt(o.priceUsd, 2) + ' $'}</b>${som(o.priceUsd)}</div>
+        <div><span>To'langan</span><b>${S.fmt(o.paid || 0, 2)} $</b></div>
+        ${o.priceUsd != null && (o.paid || 0) - o.priceUsd > 0.005 ? `<div><span>Ortiqcha to'lov</span><b class="debt">${S.fmt((o.paid || 0) - o.priceUsd, 2)} $</b></div>` : `<div><span>Qoldiq</span><b class="${debtOf(o) > 0.005 ? 'debt' : 'ok'}">${o.priceUsd == null ? '—' : S.fmt(debtOf(o), 2) + ' $'}</b>${o.priceUsd == null ? '' : som(debtOf(o))}</div>`}</div>
+      ${pays.length ? `<ul class="hist">${pays.map(p => `<li>${new Date(p.at).toLocaleString('ru-RU')} — <b>${p.amount > 0 ? '+' : ''}${S.fmt(p.amount, 2)} $</b>${p.som ? ' (' + S.fmt(p.som) + " so'm)" : ''}${p.by ? ' · ' + esc(p.by) : ''}</li>`).join('')}</ul>` : "<p class=\"small\">To'lov hali kiritilmagan.</p>"}
+      <div class="pay-add"><input type="number" id="payAmt" step="any" placeholder="To'lov summasi"><select id="payCur"><option value="usd">$</option><option value="som">so'm</option></select><button class="btn btn-gold" id="payBtn" type="button">To'lov qo'shish</button><span class="small" id="payConv"></span></div>
+      <p class="small">Xato kiritilgan to'lovni tuzatish uchun manfiy summa yozing (masalan, -50).</p>
+      <details class="edit-box"><summary>✏️ Mijoz, summa va izohni tahrirlash</summary>
+        <form id="editForm" class="grid2">
+          <label>Ism <input name="name" value="${esc(o.customer.name)}" required maxlength="80"></label>
+          <label>Telefon <input name="phone" value="${esc(o.customer.phone || '')}" required inputmode="tel"></label>
+          <label>Manzil <input name="address" value="${esc(o.customer.address || '')}" maxlength="160"></label>
+          <label>Summa, $ <input name="priceUsd" type="number" min="0" step="0.01" value="${o.priceUsd == null ? '' : o.priceUsd}"></label>
+          <label class="span2">Izoh (sex ustasi ham ko'radi: telefon va summalarni yozmang) <textarea name="note" rows="2" maxlength="400">${esc(o.note || '')}</textarea></label>
+          <div class="span2"><button class="btn btn-gold">Saqlash</button></div>
+        </form>
+        ${edits.length ? `<ul class="hist">${edits.map(x => `<li>${new Date(x.at).toLocaleString('ru-RU')} — ${esc(x.what)} o'zgartirildi · ${esc(x.by)}</li>`).join('')}</ul>` : ''}
+      </details>
+    </div>`;
+  }
+
+  // ---- yangi buyurtma (telefon orqali, do'konga kelgan mijoz yoki murojaatdan) ----
+  const NF = $('#newForm'), MODELS = (window.MADEIRA_MODELS || []).map(([code, col]) => ({ code, col }));
+  let newLead = null, priceTouched = false;
+  (function initNew() {
+    const PR = S.prices(), opt = (obj, none) => (none ? `<option value="">${none}</option>` : '') + Object.keys(obj || {}).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+    NF.col.innerHTML = ['E', 'P', 'S', 'H'].filter(k => C.collections[k]).map(k => `<option value="${k}">${esc(C.collections[k].name)}</option>`).join('');
+    NF.color.innerHTML = C.colors.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    NF.nalType.innerHTML = opt(PR.nalichnik); NF.lock.innerHTML = opt(PR.locks, 'Kerak emas'); NF.hinge.innerHTML = opt(PR.hinges, 'Kerak emas');
+    if (PR.nalichnik && PR.nalichnik['T-8 × 120'] !== undefined) NF.nalType.value = 'T-8 × 120';
+  })();
+  function fillNewCol() {
+    const PR = S.prices(), t = (PR.door || {})[NF.col.value], keep = NF.finish.value, keys = t ? Object.keys(t) : Object.keys(C.finishes);
+    NF.finish.innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(C.finishes[k] || k)}</option>`).join('');
+    NF.finish.value = keys.includes(keep) ? keep : (keys.includes('shpon') ? 'shpon' : keys[0]);
+    $('#nModels').innerHTML = MODELS.filter(m => m.col === NF.col.value).map(m => `<option value="${m.code}">`).join('');
+  }
+  function newParams() {
+    const f = NF;
+    return { col: f.col.value, model: f.model.value.trim().toUpperCase(), color: f.color.value, glass: f.glass.checked, w: +f.w.value, h: +f.h.value, wall: +f.wall.value,
+      leaves: +f.leaves.value, hingeSide: f.hingeSide.value, swing: f.swing.value, qty: Math.max(1, +f.qty.value || 1), finish: f.finish.value,
+      nal: +f.nal.value, nalType: f.nalType.value, dobor: f.dobor.checked, lock: f.lock.value, hinge: f.hinge.value, install: f.install.checked };
+  }
+  function calcNew() {
+    const p = newParams(), r = D.calc(p, S.prices());
+    $('#newCalc').innerHTML = `Polotno ${r.leafW}×${r.leafH} mm · korobka ${r.frameW}×${r.frameH} mm · prays bo'yicha: <b>${r.priceUsd == null ? "narx yo'q" : S.fmt(r.priceUsd, 2) + ' $'}</b>` +
+      (r.warn.length ? '<br>⚠ ' + r.warn.map(esc).join('<br>⚠ ') : '') + (r.missing.length && r.priceUsd != null ? '<br>Hisobga kirmadi: ' + r.missing.map(esc).join(', ') : '');
+    if (!priceTouched) NF.priceUsd.value = r.priceUsd == null ? '' : Math.round(r.priceUsd * 100) / 100;
+    return { p, r };
+  }
+  NF.addEventListener('input', e => { if (e.target.name === 'priceUsd') priceTouched = true; else if (e.target.name !== 'paid' && e.target.name !== 'note') calcNew(); });
+  NF.col.addEventListener('change', () => { fillNewCol(); const m = MODELS.find(x => x.col === NF.col.value); NF.model.value = m ? m.code : ''; calcNew(); });
+  function openNew(lead) {
+    NF.reset(); priceTouched = false; newLead = lead || null;
+    if (lead) {
+      NF.name.value = lead.name || ''; NF.phone.value = lead.phone || '';
+      const m = lead.model && MODELS.find(x => x.code === String(lead.model).toUpperCase());
+      if (m) NF.col.value = m.col;
+    }
+    NF.finish.innerHTML = '';   // yangi oynada qoplama yana standart (shpon) dan boshlanadi
+    fillNewCol();
+    NF.model.value = lead && lead.model ? String(lead.model).toUpperCase() : (MODELS.find(x => x.col === NF.col.value) || {}).code || '';
+    $('#newFrom').textContent = lead ? `Murojaatdan: ${lead.name || ''} ${lead.phone} (${new Date(lead.created).toLocaleDateString('ru-RU')}). Saqlangach murojaat "bog'lanildi" deb belgilanadi.` : '';
+    calcNew(); $('#newDlg').showModal(); NF.name.focus();
+  }
+  $('#newOrdBtn').addEventListener('click', () => openNew(null));
+  $('#newCancel').addEventListener('click', () => $('#newDlg').close());
+  NF.addEventListener('submit', e => {
+    e.preventDefault();
+    const { p, r } = calcNew();
+    if (NF.phone.value.replace(/\D/g, '').length < 9) { alert("Telefon raqamini to'liq yozing (kamida 9 raqam)."); NF.phone.focus(); return; }
+    const price = NF.priceUsd.value === '' ? null : Math.max(0, +NF.priceUsd.value), paid = Math.max(0, +NF.paid.value || 0);
+    const body = {
+      customer: { name: NF.name.value.trim(), phone: NF.phone.value.trim(), address: NF.address.value.trim() }, note: NF.note.value.trim(),
+      items: [{ ...p, calc: { leafW: r.leafW, leafH: r.leafH, frameW: r.frameW, frameH: r.frameH, nalW: r.nalW, nalH: r.nalH, dobor: r.dobor, area: r.area } }],
+      priceUsd: price, rate: r.rate || S.prices().rate, paid, leadId: newLead ? newLead.id : undefined
+    };
+    const btn = $('#newSave'); btn.disabled = true;
+    const done = no => { btn.disabled = false; $('#newDlg').close(); tab('list'); open(no); };
+    if (S.remote) {
+      S.api('admin/order', { method: 'POST', body }).then(j => S.syncAdmin(CAN.leads).then(() => { render(); renderLeads(); done(j.order.no); }))
+        .catch(err => { btn.disabled = false; if (err.status === 401 || err.status === 403) fail(err); else alert('Saqlanmadi: ' + err.message); });
+      return;
+    }
+    const o = S.addOrder({ customer: body.customer, note: body.note, items: body.items, priceUsd: price, rate: body.rate, source: 'ERP' });
+    const list = S.orders(), x = list.find(y => y.no === o.no);
+    if (paid) { x.paid = paid; x.payments = [{ at: x.created, amount: paid, by: 'shu brauzer' }]; S.saveOrders(list); }
+    if (newLead) { const ls = S.leads(), l = ls.find(y => y.id === newLead.id); if (l) { l.done = true; l.orderNo = o.no; S.saveLeads(ls); } }
+    render(); renderLeads(); done(o.no);
+  });
 
   function open(no) {
     const o = S.orders().find(x => x.no === no); if (!o) return;
@@ -76,16 +184,41 @@
       <p><b>${esc(C.collections[it.col].name)} ${esc(it.model)}</b>, ${it.qty} dona · proyom ${it.w}×${it.h}, devor ${it.wall} · polotno ${r.leafW}×${r.leafH} mm</p>
       <div class="stage-line">${C.stages.map((s, i) => `<button data-st="${i}" class="${i < o.stage ? 'done' : ''}${i === o.stage ? ' cur' : ''}">${i + 1}. ${esc(s)}</button>`).join('')}</div>
       <ul class="hist">${o.history.map(h => `<li>${new Date(h.at).toLocaleString('ru-RU')} — ${esc(C.stages[h.stage])}${h.by ? ' · ' + esc(h.by) : ''}</li>`).join('')}</ul>
-      ${CAN.money ? `<p class="small">Summa: ${o.priceUsd == null ? '—' : S.fmt(o.priceUsd) + ' $'}</p><label>To'langan (avans), $ <input type="number" id="paid" value="${o.paid || 0}" min="0" step="1"></label>` : ''}
+      ${CAN.money ? moneyBlock(o) : ''}
       ${D.svg(it, r)}
       <div class="dlg-btns">${CAN.delete ? '<button class="btn btn-line" id="delBtn">O\'chirish</button>' : ''}<button class="btn btn-line" id="labelBtn">QR yorliq (${it.qty} dona)</button><button class="btn btn-gold" id="closeBtn">Yopish</button></div>`;
     $('#labelBtn').addEventListener('click', () => printLabels(o));
     $('#ordBody').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
       const list = S.orders(), x = list.find(y => y.no === no), st = +b.dataset.st;
-      if (x.stage !== st && S.remote) { mutate(no, { stage: st }); return; }
+      if (x.stage === st) return;
+      if (st < x.stage && !confirm(`Bosqichni orqaga — "${C.stages[st]}" ga qaytarasizmi?${S.remote ? ' Mijozga ham xabar boradi.' : ''}`)) return;
+      if (S.remote) { mutate(no, { stage: st }); return; }
       if (x.stage !== st) { x.stage = st; x.history.push({ stage: st, at: new Date().toISOString() }); S.saveOrders(list); render(); open(no); }
     }));
-    if ($('#paid')) $('#paid').addEventListener('change', e => { if (S.remote) { mutate(no, { paid: Math.max(0, +e.target.value || 0) }); return; } const list = S.orders(); list.find(y => y.no === no).paid = Math.max(0, +e.target.value || 0); S.saveOrders(list); render(); });
+    if ($('#payBtn')) {
+      const rate = o.rate || S.prices().rate || 13000;
+      const showConv = () => { const a = +$('#payAmt').value || 0, som = $('#payCur').value === 'som'; $('#payConv').textContent = a ? (som ? '≈ ' + S.fmt(a / rate, 2) + ' $' : '≈ ' + S.fmt(a * rate) + " so'm") + ` (kurs ${S.fmt(rate)})` : ''; };
+      $('#payAmt').addEventListener('input', showConv); $('#payCur').addEventListener('change', showConv);
+      $('#payBtn').addEventListener('click', () => {
+        const raw = +$('#payAmt').value, som = $('#payCur').value === 'som';
+        if (!raw) { $('#payAmt').focus(); return; }
+        const usd = Math.round((som ? raw / rate : raw) * 100) / 100;
+        if ((o.paid || 0) + usd < 0) { alert("To'langan summa manfiy bo'lib qoladi."); return; }
+        if (!confirm(`${usd < 0 ? 'Tuzatish (qaytarish)' : "To'lov"}: ${S.fmt(usd, 2)} $${som ? ' (' + S.fmt(raw) + " so'm)" : ''} — ${o.no}. Tasdiqlaysizmi?`)) return;
+        if (S.remote) { mutate(no, som ? { addPaid: usd, som: raw } : { addPaid: usd }); return; }
+        const list = S.orders(), x = list.find(y => y.no === no);
+        x.payments = x.payments || []; x.payments.push({ at: new Date().toISOString(), amount: usd, by: 'shu brauzer' });
+        x.paid = Math.round(((x.paid || 0) + usd) * 100) / 100; S.saveOrders(list); render(); open(no);
+      });
+      $('#editForm').addEventListener('submit', e => {
+        e.preventDefault(); const f = e.target;
+        const edit = { name: f.name.value.trim(), phone: f.phone.value.trim(), address: f.address.value.trim(), note: f.note.value.trim(), priceUsd: f.priceUsd.value === '' ? null : +f.priceUsd.value };
+        if (S.remote) { mutate(no, { edit }); return; }
+        const list = S.orders(), x = list.find(y => y.no === no);
+        Object.assign(x.customer, { name: edit.name, phone: edit.phone, address: edit.address }); x.note = edit.note; x.priceUsd = edit.priceUsd;
+        S.saveOrders(list); render(); open(no);
+      });
+    }
     if ($('#delBtn')) $('#delBtn').addEventListener('click', () => { if (confirm(o.no + ' buyurtmasini o\'chirasizmi?')) { if (S.remote) { mutate(no, { delete: true }, true); return; } S.saveOrders(S.orders().filter(y => y.no !== no)); $('#ordDlg').close(); render(); } });
     $('#closeBtn').addEventListener('click', () => $('#ordDlg').close());
     if (!$('#ordDlg').open) $('#ordDlg').showModal();
@@ -183,6 +316,7 @@
 
   // ---- server bilan ishlash ----
   function fail(e) {
+    if (e.status === 400 || e.status === 404 || e.status === 429) { alert(e.message); return; }
     if (e.status === 401) { S.clearAdmin(); showLogin('Sessiya tugagan. Qaytadan kiring.'); }
     else if (e.status === 403) alert(e.message);
     else alert("Server bilan aloqa yo'q: " + e.message);
@@ -250,6 +384,9 @@
   if (!S.remote) {
     $('#note').textContent = 'Sinov rejimi: server ulanmagan, buyurtmalar faqat shu brauzerda saqlanadi.';
     $('#loginBox').hidden = true; $('#app').hidden = false; $('#staffNav').hidden = false;
+    CAN = { dashboard: false, leads: true, money: true, delete: true, settings: false, backup: false };   // serversiz: faqat brauzerdagi ma'lumot
+    document.querySelectorAll('[data-need]').forEach(t => t.hidden = !CAN[t.dataset.need]);
+    $('#logoutBtn').hidden = true;
     tab('board'); render(); renderLeads(); openFromHash();
   } else {
     $('#note').innerHTML = 'Buyurtmalar serverda saqlanadi va Telegram guruhiga yuboriladi. <button class="btn btn-line" id="syncBtn" type="button">Yangilash</button>';

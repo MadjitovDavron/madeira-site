@@ -32,7 +32,7 @@ export default {
       // ---- mijoz kabineti: Telegram orqali telefonni tasdiqlab kirish ----
       if (url.pathname === '/api/login/start' && req.method === 'POST') {
         if (!allowedOrigin(origin, allowed)) return json({ error: 'origin' }, 403);
-        if (await limited(env, req)) return json({ error: 'Juda tez-tez.' }, 429);
+        if (await limited(env, req, 'login', 20)) return json({ error: 'Juda tez-tez.' }, 429);
         const b = await req.json().catch(() => ({}));
         const nonce = rnd(12), kind = b && b.kind === 'staff' ? 'staff' : 'customer';
         await env.DB.put('login:' + nonce, JSON.stringify({ state: 'new', kind }), { expirationTtl: 900 });
@@ -72,7 +72,7 @@ export default {
       // ---- ochiq: sayt ----
       if (url.pathname === '/api/order' && req.method === 'POST') {
         if (!allowedOrigin(origin, allowed)) return json({ error: 'origin' }, 403);
-        if (await limited(env, req)) return json({ error: 'Juda tez-tez. Birozdan keyin urinib ko\'ring.' }, 429);
+        if (await limited(env, req, 'order', 10)) return json({ error: 'Juda tez-tez. Birozdan keyin urinib ko\'ring.' }, 429);
         const b = await req.json();
         if (b.website) return json({ ok: true });                       // bot tuzog'i
         const o = cleanOrder(b);
@@ -87,7 +87,7 @@ export default {
       }
       if (url.pathname === '/api/lead' && req.method === 'POST') {
         if (!allowedOrigin(origin, allowed)) return json({ error: 'origin' }, 403);
-        if (await limited(env, req)) return json({ error: 'Juda tez-tez.' }, 429);
+        if (await limited(env, req, 'lead', 10)) return json({ error: 'Juda tez-tez.' }, 429);
         const b = await req.json();
         if (b.website) return json({ ok: true });
         const phone = str(b.phone, 20).replace(/[^\d+]/g, '');
@@ -100,6 +100,8 @@ export default {
 
       // ---- yopiq: xodimlar paneli (X-Staff — Telegram orqali kirgan xodim, X-Admin-Key — egasi) ----
       if (url.pathname.startsWith('/api/admin/')) {
+        // noto'g'ri egasi paroli bilan ko'p urinishlarni to'xtatamiz
+        if (req.headers.get('X-Admin-Key') && req.headers.get('X-Admin-Key') !== env.ADMIN_KEY && await limited(env, req, 'adm', 20)) return json({ error: 'Juda tez-tez.' }, 429);
         const who = await staffAuth(env, req);
         if (!who) return json({ error: 'Kirish kerak' }, 401);
         const p = url.pathname.slice('/api/admin/'.length);
@@ -107,18 +109,73 @@ export default {
         if (p === 'whoami' && req.method === 'GET') return json({ name: who.name, role: who.role, roleName: ROLES[who.role], owner: !!who.owner, can: rights(who.role) });
         if (p === 'logout' && req.method === 'POST') { await env.DB.delete('ssess:' + str(req.headers.get('X-Staff'), 60)); return json({ ok: true }); }
         if (p === 'orders' && req.method === 'GET') return json((await listAll(env, 'order:', true)).map(o => forRole(o, who.role)));
+        // ERP'da qo'lda buyurtma (telefon orqali yoki do'konga kelgan mijoz; murojaatdan ham)
+        if (p === 'order' && req.method === 'POST') {
+          if (!rights(who.role).money) return deny();
+          const b = await req.json().catch(() => ({}));
+          const o = cleanOrder(b);
+          if (!o) return json({ error: "Mijoz ismi, telefoni (9 raqam), model va o'lchamlar kerak" }, 400);
+          o.no = await nextNo(env);
+          o.created = new Date().toISOString();
+          o.stage = 0; o.history = [{ stage: 0, at: o.created, by: who.name }]; o.paid = 0; o.source = 'ERP'; o.createdBy = who.name;
+          const adv = Math.round((num(b.paid, 0, 1e7) || 0) * 100) / 100;
+          if (adv) { o.paid = adv; o.payments = [{ at: o.created, amount: adv, by: who.name }]; }
+          if (b.leadId) {
+            const lk = await findKey(env, 'lead:', ':' + str(b.leadId, 40));
+            if (lk) { const l = JSON.parse(await env.DB.get(lk)); l.done = true; l.orderNo = o.no; await env.DB.put(lk, JSON.stringify(l)); o.leadId = l.id; }
+          }
+          await env.DB.put('order:' + o.no, JSON.stringify(o));
+          await notify(env, orderText(o, env) + '\n✍️ ' + esc(who.name) + " (ERP'da kiritildi)");
+          await notifyCustomer(env, o, `✅ Buyurtmangiz qabul qilindi: <b>${esc(o.no)}</b>\n№${esc(o.items[0].model)}, ${o.items[0].qty} dona.`);
+          return json({ ok: true, order: o });
+        }
         if (p.startsWith('order/') && req.method === 'PUT') {
           const no = decodeURIComponent(p.slice(6)), key = 'order:' + no;
           const o = JSON.parse(await env.DB.get(key) || 'null'); if (!o) return json({ error: 'Topilmadi' }, 404);
-          const b = await req.json(), r = rights(who.role);
-          if ((b.delete && !r.delete) || (b.paid !== undefined && !r.money)) return deny();
-          if (b.delete) { await env.DB.delete(key); return json({ ok: true }); }
+          const b = await req.json().catch(() => ({})), r = rights(who.role);
+          if (b.paid !== undefined && b.addPaid !== undefined) return json({ error: "paid va addPaid birga yuborilmaydi" }, 400);
+          if ((b.delete && !r.delete) || ((b.paid !== undefined || b.addPaid !== undefined || b.edit !== undefined) && !r.money)) return deny();
+          if (b.delete) {
+            // darhol yo'qolmaydi: 90 kun "deleted:" ostida saqlanadi (xato bilan o'chirilsa tiklash mumkin)
+            o.deletedAt = new Date().toISOString(); o.deletedBy = who.name;
+            await env.DB.put('deleted:' + no, JSON.stringify(o), { expirationTtl: 90 * 86400 });
+            await env.DB.delete(key);
+            await notify(env, `🗑 ${esc(o.no)} o'chirildi (${esc(o.customer.name)}) · ${esc(who.name)}`);
+            return json({ ok: true });
+          }
+          if (b.edit && typeof b.edit === 'object') {
+            // mijoz ma'lumotlari, izoh va summani tahrirlash (kim, qachon, nima — o.edits ga yoziladi)
+            const e = b.edit, ch = [];
+            const set = (label, cur, val, apply) => { if (val !== undefined && val !== cur) { ch.push(label); apply(val); } };
+            if (e.name !== undefined && !str(e.name, 80)) return json({ error: 'Mijoz ismi kerak' }, 400);
+            if (e.phone !== undefined && str(e.phone, 20).replace(/\D/g, '').length < 9) return json({ error: "Telefon noto'g'ri" }, 400);
+            set('ism', o.customer.name, e.name === undefined ? undefined : str(e.name, 80), v => o.customer.name = v);
+            set('telefon', o.customer.phone, e.phone === undefined ? undefined : str(e.phone, 20).replace(/[^\d+]/g, ''), v => o.customer.phone = v);
+            set('manzil', o.customer.address || '', e.address === undefined ? undefined : str(e.address, 160), v => o.customer.address = v);
+            set('izoh', o.note || '', e.note === undefined ? undefined : str(e.note, 400), v => o.note = v);
+            if (e.priceUsd !== undefined) {
+              const v = e.priceUsd === null || e.priceUsd === '' ? null : num(e.priceUsd, 0, 1e7);
+              if (v === null && e.priceUsd !== null && e.priceUsd !== '') return json({ error: "Summa noto'g'ri" }, 400);
+              set('summa', o.priceUsd == null ? null : o.priceUsd, v, x => o.priceUsd = x);
+            }
+            if (ch.length) { o.edits = o.edits || []; o.edits.push({ at: new Date().toISOString(), by: who.name, what: ch.join(', ') }); }
+          }
+          if (b.addPaid !== undefined) {
+            // yangi to'lov qo'shish (manfiy — tuzatish/qaytarish); jami to'langan 0 dan kam bo'lmaydi
+            const a = Math.round(Number(b.addPaid) * 100) / 100;
+            if (!Number.isFinite(a) || a === 0 || Math.abs(a) > 1e7) return json({ error: "To'lov summasi noto'g'ri" }, 400);
+            if ((o.paid || 0) + a < 0) return json({ error: "To'langan summa manfiy bo'lib qoladi" }, 400);
+            o.payments = o.payments || [];
+            o.payments.push({ at: new Date().toISOString(), amount: a, by: who.name, ...(b.som ? { som: num(b.som, -1e12, 1e12) } : {}) });
+            o.paid = Math.round(((o.paid || 0) + a) * 100) / 100;
+          }
           if (Number.isInteger(b.stage) && b.stage >= 0 && b.stage < STAGES.length && b.stage !== o.stage) {
             o.stage = b.stage; o.history.push({ stage: b.stage, at: new Date().toISOString(), by: who.name });
             await notify(env, `🔧 ${esc(o.no)} — <b>${esc(STAGES[b.stage])}</b>\n${esc(o.customer.name)}, ${esc(o.items[0].model)} × ${o.items[0].qty}\n👷 ${esc(who.name)}`);
             await notifyCustomer(env, o, `🚪 Buyurtma <b>${esc(o.no)}</b>: ${esc(STAGES[b.stage])}`);
           }
-          if (typeof b.paid === 'number' && b.paid >= 0 && b.paid !== (o.paid || 0)) {
+          if (typeof b.paid === 'number' && Number.isFinite(b.paid) && b.paid >= 0 && b.paid <= 1e7 && b.paid !== (o.paid || 0)) {
+            b.paid = Math.round(b.paid * 100) / 100;
             // to'lovlar tarixi: dashboard'dagi "tushum" shundan hisoblanadi
             o.payments = o.payments || [];
             o.payments.push({ at: new Date().toISOString(), amount: Math.round((b.paid - (o.paid || 0)) * 100) / 100, by: who.name });
@@ -170,15 +227,15 @@ export default {
         if (p === 'leads' && req.method === 'GET') return json(await listAll(env, 'lead:', true));
         if (p.startsWith('lead/') && req.method === 'PUT') {
           const id = decodeURIComponent(p.slice(5));
-          const list = await env.DB.list({ prefix: 'lead:' });
-          const k = list.keys.find(x => x.name.endsWith(':' + id)); if (!k) return json({ error: 'Topilmadi' }, 404);
-          const l = JSON.parse(await env.DB.get(k.name)); l.done = !!(await req.json()).done;
-          await env.DB.put(k.name, JSON.stringify(l));
+          const k = await findKey(env, 'lead:', ':' + id); if (!k) return json({ error: 'Topilmadi' }, 404);
+          const l = JSON.parse(await env.DB.get(k)); l.done = !!(await req.json().catch(() => ({}))).done;
+          await env.DB.put(k, JSON.stringify(l));
           return json({ ok: true });
         }
       }
       return json({ error: 'Not found' }, 404);
     } catch (e) {
+      console.error(e && e.stack || e);
       return json({ error: 'Server xatosi' }, 500);
     }
   }
@@ -261,7 +318,7 @@ async function staffAuth(env, req) {
 // Sex ustasiga mijozning telefoni, manzili va pul ma'lumotlari ko'rsatilmaydi
 function forRole(o, role) {
   if (role !== 'usta') return o;
-  const { priceUsd, rate, paid, ...rest } = o;
+  const { priceUsd, rate, paid, payments, edits, ...rest } = o;
   return { ...rest, customer: { name: o.customer.name } };
 }
 
@@ -330,10 +387,21 @@ async function nextNo(env) {
   const n = (parseInt(await env.DB.get(key) || '0', 10) || 0) + 1;
   await env.DB.put(key, String(n), { expirationTtl: 3 * 86400 });
   let no = 'M-' + ymd + '-' + String(n).padStart(3, '0');
-  if (await env.DB.get('order:' + no)) no += '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
+  // KV hisoblagichi atomar emas: raqam band bo'lsa (bir vaqtda ikki buyurtma), qo'shimcha belgi qo'shamiz
+  while (await env.DB.get('order:' + no)) no = 'M-' + ymd + '-' + String(n).padStart(3, '0') + '-' + rnd(2).toUpperCase();
   return no;
 }
 
+// 1000 dan ortiq kalit bo'lsa ham sahifalab qidiradi
+async function findKey(env, prefix, suffix) {
+  let cursor;
+  do {
+    const r = await env.DB.list({ prefix, cursor });
+    const k = r.keys.find(x => x.name.endsWith(suffix)); if (k) return k.name;
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  return null;
+}
 async function listAll(env, prefix, newestFirst) {
   const out = []; let cursor;
   do {
@@ -346,10 +414,11 @@ async function listAll(env, prefix, newestFirst) {
   return out;
 }
 
-async function limited(env, req) {
-  const ip = req.headers.get('CF-Connecting-IP') || 'x', key = 'rl:' + ip;
+// Har bir amal turi uchun alohida hisob (bir ofisdagi mijozlar bir-birini to'sib qo'ymasin)
+async function limited(env, req, bucket, max) {
+  const ip = req.headers.get('CF-Connecting-IP') || 'x', key = 'rl:' + bucket + ':' + ip;
   const n = parseInt(await env.DB.get(key) || '0', 10);
-  if (n >= 10) return true;
+  if (n >= max) return true;
   await env.DB.put(key, String(n + 1), { expirationTtl: 600 });
   return false;
 }

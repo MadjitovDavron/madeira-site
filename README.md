@@ -57,3 +57,15 @@ Xodimlar panelida (Dashboard bo'limi tepasida) **"💾 Zaxira nusxa → Yuklab o
 - `madeira-zaxira-<sana>.json` — to'liq nusxa (keyin tiklash uchun).
 
 Sessiyalar, kirish kodlari va maxfiy qiymatlar nusxaga kirmaydi. Har safar Telegram guruhiga nusxani kim olgani haqida xabar boradi. Excel kutubxonasi: `js/vendor/xlsx/` (SheetJS 0.20.3, Apache-2.0).
+
+## ERP qulayliklari
+- **+ Yangi buyurtma** (menejer, buxgalter, finansist, direktor, administrator): telefon orqali yoki do'konga kelgan mijoz uchun buyurtma ERP'ning o'zida kiritiladi. Narx prays bo'yicha avtomatik hisoblanadi, uni o'zgartirish mumkin. Avans darhol yozilishi ham mumkin.
+- **Murojaatdan buyurtma:** "Murojaatlar" jadvalidagi "+ Buyurtma" tugmasi mijoz ismi va telefonini formaga o'tkazadi. Saqlangach murojaat "bog'lanildi" deb belgilanadi va buyurtma raqami ko'rinadi.
+- **To'lovlar:** buyurtma oynasida summa, to'langan va qoldiq ko'rinadi.
+  - "To'lov qo'shish" $ yoki so'mda kiritiladi; so'm buyurtma kursida $ ga o'tkaziladi.
+  - Xato to'lov manfiy summa bilan tuzatiladi.
+  - Har bir to'lov kim va qachon kiritgani bilan saqlanadi.
+- **Tahrirlash:** mijoz ismi, telefoni, manzili, izoh va summa o'zgartiriladi. Kim nimani o'zgartirgani tarixda qoladi.
+- **Filtrlar:** "Buyurtmalar" ro'yxatida qidiruv (raqam, ism, telefon, model), bosqich, "kechikayotganlar" va "faqat qarzdorlar" filtrlari bor, jami qoldiq ham ko'rsatiladi.
+- **O'chirilgan buyurtma** darhol yo'qolmaydi: serverda 90 kun `deleted:<raqam>` kaliti ostida saqlanadi va guruhga xabar boradi.
+- **Sex ustasi** to'lovlar, summalar va mijoz telefonini ko'rmaydi. Bosqichni orqaga qaytarishda tasdiq so'raladi.
