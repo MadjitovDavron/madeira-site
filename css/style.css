@@ -225,13 +225,24 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 @media (max-width:620px){.d3-dlg{width:100vw;height:100dvh;max-height:none;margin:0;border-radius:0}.d3-head{font-size:13px}.d3-bar .small{display:none}.d3-bar .btn{flex:1;padding:9px 8px;font-size:13px}}
 .card .lbl,.card .heart,.card .badges,.card .see,.card .pick{z-index:2}
 
-/* Kenglik/balandligi o'zgaruvchan bloklar uchun xona: pol balandligi aniq (--fl), eshik pastki cheti doim pol chizig'ida */
+/* ===== MADEIRA shourum: oq portal ichidagi eshik (assets/doors-p), bra, gul, marmar pol (assets/room.svg) ===== */
+:root{--door-fx:drop-shadow(0 0 1.5px rgba(90,60,30,.35)) drop-shadow(0 8px 14px rgba(90,60,30,.28)) sepia(.03)}
+/* kartochka 9:16 — xona foni pol chizig'i pastdan 22.5% (= 40% eni) + 36px tugma */
+.card{container-type:inline-size;background:#efe1cf url(../assets/room.svg?v=3) center bottom 36px/cover}
+.card img{padding:19% 3% calc(40cqw + 36px);-webkit-box-reflect:below calc(-2 * (40cqw + 36px)) linear-gradient(transparent 22%,rgba(255,255,255,.34) 31%,transparent 52%)}
+.card::after{left:8%;right:8%;bottom:calc(40cqw + 36px - 6px);height:12px}
+.card .lbl{display:contents}
+.card .lbl b{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(19cqw + 36px);background:var(--wine);color:var(--gold2);font-family:Georgia,serif;font-size:13px;font-weight:700;padding:5px 14px;border-radius:7px;box-shadow:0 3px 8px rgba(60,20,20,.3);pointer-events:none;white-space:nowrap}
+.card .lbl span{position:absolute;z-index:2;left:8px;top:8px;background:rgba(255,255,255,.85);color:var(--wine);font-weight:600;font-size:11px;border-radius:999px;padding:3px 9px;pointer-events:none}
+.card .badges{top:34px;bottom:auto}
+.model-pick img{padding:6px 7px 38px;background:#efe1cf url(../assets/room.svg?v=3) center bottom/cover}
+/* kenglik/balandligi o'zgaruvchan bloklar: pol balandligi aniq (--fl), eshik pastki cheti doim pol chizig'ida */
 .col-card .imgs,.md-img{background:
-  linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0)) left bottom calc(var(--fl) - 5px)/100% 5px no-repeat,
-  linear-gradient(#c9a24a,#c9a24a) left bottom calc(var(--fl) + 10px)/100% 2px no-repeat,
-  linear-gradient(#f1e8d8,#f1e8d8) left bottom var(--fl)/100% 10px no-repeat,
-  linear-gradient(#6e4628,#4a2d18) left bottom/100% var(--fl) no-repeat,
-  radial-gradient(ellipse 70% 85% at 50% 0,rgba(255,250,240,.9),rgba(255,246,230,0)),
-  linear-gradient(90deg,rgba(90,58,30,.2),rgba(90,58,30,0) 22%,rgba(90,58,30,0) 78%,rgba(90,58,30,.2)),
-  linear-gradient(#d9c8ad,#ece0cc 55%,#e3d4bb)}
-@media (max-width:620px){.md-img{--fl:48px;padding-top:22px}}
+  linear-gradient(rgba(90,60,30,.14),rgba(90,60,30,0)) left bottom calc(var(--fl) - 6px)/100% 6px no-repeat,
+  linear-gradient(#fbf8f3,#fbf8f3) left bottom var(--fl)/100% 9px no-repeat,
+  linear-gradient(#e9ddd0,#f1e8de 50%,#e2d3c3) left bottom/100% var(--fl) no-repeat,
+  radial-gradient(ellipse 22% 45% at 0 40%,rgba(255,236,190,.95),rgba(255,236,190,0)),
+  radial-gradient(ellipse 22% 45% at 100% 40%,rgba(255,236,190,.95),rgba(255,236,190,0)),
+  linear-gradient(#efe1cf,#f3e7d8 60%,#e8d7c2)}
+.col-card .imgs img,.md-img img{-webkit-box-reflect:below 0 linear-gradient(transparent 62%,rgba(255,255,255,.3))}
+.col-card .imgs{--fl:40px}

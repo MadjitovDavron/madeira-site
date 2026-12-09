@@ -2,7 +2,7 @@
   const C = window.MADEIRA_CONFIG, S = window.MadeiraStore, D = window.MadeiraDoor;
   const MODELS = window.MADEIRA_MODELS.map(([code, col]) => ({ code, col }));
   const $ = s => document.querySelector(s), esc = S.esc;
-  const img = code => `assets/doors-cut/${encodeURIComponent(code)}.webp?v=2`;   // fonsiz eshik (tools/cutout.js)
+  const img = code => `assets/doors-p/${encodeURIComponent(code)}.webp?v=3`;   // fonsiz eshik (tools/cutout.js)
   const colOrder = ['E', 'P', 'S', 'H'];
   let rate = { rate: null };
 

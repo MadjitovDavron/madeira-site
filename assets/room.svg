@@ -1,39 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMax slice">
-  <!-- MADEIRA shourum foni: iliq krem devor, eshik ustidan tushgan yorug', oltin chiziqli plintus, yong'oq pol.
-       Eshik pastki chizig'i pol chizig'iga (y=1330) tushadi. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMax slice">
+  <!-- MADEIRA shourum: iliq bej devor, ikki chetda yonib turgan bra va gul tuvagi (qo'shni kartochka bilan "bo'lishiladi"),
+       yaltiroq marmar pol. Pol chizig'i y=1240 (pastdan 22.5%). -->
   <defs>
     <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#d9c8ad"/><stop offset=".55" stop-color="#ece0cc"/><stop offset="1" stop-color="#e3d4bb"/>
+      <stop offset="0" stop-color="#efe1cf"/><stop offset=".6" stop-color="#f3e7d8"/><stop offset="1" stop-color="#e8d7c2"/>
     </linearGradient>
-    <radialGradient id="spot" cx=".5" cy=".12" r=".75" fx=".5" fy="0">
-      <stop offset="0" stop-color="#fffaf0" stop-opacity=".95"/><stop offset=".45" stop-color="#fff6e6" stop-opacity=".35"/><stop offset="1" stop-color="#fff6e6" stop-opacity="0"/>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 467) scale(260 600)">
+      <stop offset="0" stop-color="#fffaf0" stop-opacity="1"/><stop offset=".12" stop-color="#ffeec8" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd98f" stop-opacity=".42"/><stop offset="1" stop-color="#ffe6b0" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5a3a1e" stop-opacity=".22"/><stop offset=".22" stop-color="#5a3a1e" stop-opacity="0"/>
-      <stop offset=".78" stop-color="#5a3a1e" stop-opacity="0"/><stop offset="1" stop-color="#5a3a1e" stop-opacity=".22"/>
+    <linearGradient id="marble" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9ddd0"/><stop offset=".5" stop-color="#f1e8de"/><stop offset="1" stop-color="#e2d3c3"/>
     </linearGradient>
-    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#6e4628"/><stop offset="1" stop-color="#4a2d18"/>
+    <linearGradient id="pot" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9d6d0"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#cfcbc4"/>
     </linearGradient>
-    <radialGradient id="pool" cx=".5" cy="0" r=".6">
-      <stop offset="0" stop-color="#ffe9c4" stop-opacity=".28"/><stop offset="1" stop-color="#ffe9c4" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5f9a3c"/><stop offset="1" stop-color="#2f5d1f"/>
+    </linearGradient>
+    <linearGradient id="refl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="beam" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff7e0" stop-opacity=".95"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+    <g id="sconce">
+      <ellipse cx="0" cy="330" rx="46" ry="130" fill="url(#beam)"/><ellipse cx="0" cy="610" rx="46" ry="130" fill="url(#beam)"/>
+      <rect x="-22" y="405" width="44" height="124" rx="6" fill="#2b2420"/>
+      <rect x="-13" y="425" width="26" height="84" rx="4" fill="#fff8e4"/>
+      <rect x="-22" y="405" width="44" height="124" rx="6" fill="none" stroke="#c9a24a" stroke-width="3"/>
+    </g>
+    <g id="plant">
+      <!-- barglar -->
+      <g fill="url(#leaf)">
+        <path d="M0 1086C-40 1010-120 960-170 905C-130 900-60 940-20 1000C-12 1030-4 1060 0 1086Z"/>
+        <path d="M0 1086C40 1005 115 950 168 890C172 930 100 990 20 1050C12 1065 6 1076 0 1086Z"/>
+        <path d="M-4 1086C-60 980-80 860-60 760C-20 820-4 960 4 1086Z"/>
+        <path d="M4 1086C55 980 90 860 80 745C40 810 8 960 -4 1086Z"/>
+        <path d="M0 1086C-15 960-10 840 12 720C36 830 22 970 6 1086Z"/>
+        <path d="M0 1090C-70 1050-150 1050-185 1070C-130 1090-60 1095 -4 1096Z" opacity=".9"/>
+        <path d="M0 1090C70 1048 150 1045 185 1062C130 1088 60 1095 4 1096Z" opacity=".9"/>
+        <path d="M-2 1086C-80 1000-130 900-120 820C-80 880-30 980 2 1086Z" opacity=".8"/>
+        <path d="M2 1086C80 1000 130 905 125 815C85 880 30 980 -2 1086Z" opacity=".8"/>
+      </g>
+      <g stroke="#c6e2a8" stroke-opacity=".35" stroke-width="2" fill="none">
+        <path d="M-6 1080C-30 990-60 920-110 858"/><path d="M6 1080C30 980 60 910 105 845"/><path d="M0 1080C-6 980-4 880-4 800"/>
+      </g>
+      <!-- tuvak -->
+      <path d="M-62 1092H62L52 1240H-52Z" fill="url(#pot)"/>
+      <rect x="-66" y="1084" width="132" height="14" rx="4" fill="#f4f2ee"/>
+    </g>
   </defs>
-  <rect width="900" height="1330" fill="url(#wall)"/>
-  <!-- shift ostidagi nozik karniz -->
-  <rect width="900" height="26" fill="#cbb795"/><rect y="26" width="900" height="3" fill="#b8975a" opacity=".7"/>
-  <rect width="900" height="1330" fill="url(#spot)"/>
-  <rect width="900" height="1330" fill="url(#side)"/>
-  <!-- plintus: krem, ustida oltin chiziq -->
-  <rect y="1282" width="900" height="48" fill="#f1e8d8"/>
-  <rect y="1282" width="900" height="4" fill="#c9a24a"/>
-  <rect y="1326" width="900" height="4" fill="#8f7550"/>
-  <!-- yong'oq pol, keng taxtalar -->
-  <rect y="1330" width="900" height="270" fill="url(#floor)"/>
-  <g stroke="#2e1b0e" stroke-opacity=".5" stroke-width="2">
-    <path d="M0 1388H900M0 1458H900M0 1540H900"/>
-    <path d="M300 1330v58M690 1330v58M140 1388v70M520 1388v70M860 1388v70M330 1458v82M720 1458v82M90 1540v60M480 1540v60"/>
+  <rect width="900" height="1240" fill="url(#wall)"/>
+  <!-- devor panellari (nozik molding) -->
+  <g fill="none" stroke="#dcc8ae" stroke-width="3">
+    <rect x="120" y="70" width="660" height="560" rx="2" opacity=".0"/>
   </g>
-  <rect y="1330" width="900" height="270" fill="url(#pool)"/>
-  <rect y="1330" width="900" height="6" fill="#000" opacity=".18"/>
+  <!-- chap va o'ng bra: yorug' devorga tushadi -->
+  <rect width="900" height="1240" fill="url(#glow)"/>
+  <rect width="900" height="1240" fill="url(#glow)" transform="matrix(-1 0 0 1 900 0)"/>
+  <use xlink:href="#sconce" href="#sconce" x="0"/>
+  <use xlink:href="#sconce" href="#sconce" x="900"/>
+  <!-- plintus -->
+  <rect y="1212" width="900" height="28" fill="#fbf8f3"/>
+  <rect y="1212" width="900" height="3" fill="#ffffff"/>
+  <rect y="1237" width="900" height="3" fill="#cdbfae"/>
+  <!-- marmar pol -->
+  <rect y="1240" width="900" height="360" fill="url(#marble)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M-20 1300C120 1290 200 1340 330 1320S560 1280 700 1310 880 1300 940 1290" stroke="#c9b39b" stroke-opacity=".45" stroke-width="2.5"/>
+    <path d="M-30 1420C90 1400 240 1460 420 1430S700 1390 930 1440" stroke="#bfa58a" stroke-opacity=".4" stroke-width="3"/>
+    <path d="M60 1560C200 1520 330 1580 520 1540S760 1500 930 1530" stroke="#c9b39b" stroke-opacity=".4" stroke-width="2"/>
+    <path d="M200 1250C230 1300 210 1360 260 1420" stroke="#b79c80" stroke-opacity=".3" stroke-width="1.5"/>
+    <path d="M640 1245C610 1320 660 1380 630 1470" stroke="#b79c80" stroke-opacity=".3" stroke-width="1.5"/>
+  </g>
+  <path d="M450 1240V1600M0 1420H900" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+  <!-- gul tuvaklari chetlarda va ularning poldagi aksi -->
+  <use xlink:href="#plant" href="#plant" x="0"/>
+  <use xlink:href="#plant" href="#plant" x="900"/>
+  <g opacity=".22" transform="matrix(1 0 0 -1 0 2480)">
+    <use xlink:href="#plant" href="#plant" x="0"/><use xlink:href="#plant" href="#plant" x="900"/>
+  </g>
+  <rect y="1240" width="900" height="360" fill="url(#refl)" opacity=".35"/>
+  <rect y="1240" width="900" height="5" fill="#7a5a3a" opacity=".12"/>
 </svg>
