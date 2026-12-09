@@ -3,7 +3,7 @@
   const $ = s => document.querySelector(s), esc = S.esc;
   // admin.madeira.uz da eshik rasmlari asosiy saytdan olinadi (nusxalanmaydi)
   const IMG_BASE = location.hostname.indexOf('admin.') === 0 ? (C.siteUrl || 'https://madeira.uz') + '/' : '';
-  const img = code => `${IMG_BASE}assets/doors-p/${encodeURIComponent(code)}.webp?v=3`;
+  const img = code => `${IMG_BASE}assets/doors-p/${encodeURIComponent(code)}.webp?v=4`;
   const LATE_DAYS = 21;   // shu kundan ko'p ketgan va hali tayyor bo'lmagan buyurtma qizil bo'ladi
 
   // tablar

@@ -2,7 +2,9 @@
   const C = window.MADEIRA_CONFIG, S = window.MadeiraStore, D = window.MadeiraDoor;
   const MODELS = window.MADEIRA_MODELS.map(([code, col]) => ({ code, col }));
   const $ = s => document.querySelector(s), esc = S.esc;
-  const img = code => `assets/doors-p/${encodeURIComponent(code)}.webp?v=3`;   // fonsiz eshik (tools/cutout.js)
+  // plintus rangi = eshik nalichnigi rangi (js/door-colors.js)
+  const plc = code => (window.DOOR_COLORS || {})[code] || '#fbf8f3';
+  const img = code => `assets/doors-p/${encodeURIComponent(code)}.webp?v=4`;   // fonsiz eshik (tools/cutout.js)
   const colOrder = ['E', 'P', 'S', 'H'];
   let rate = { rate: null };
 
@@ -32,7 +34,7 @@
   const sample = { E: ['E001', 'E013', 'E054'], P: ['P001', 'P049', 'P081'], S: ['S010', 'S001', 'S014'], H: ['H013', 'H017', 'H025'] };
   $('#colCards').innerHTML = colOrder.map(k => {
     const n = MODELS.filter(m => m.col === k).length;
-    return `<div class="col-card" data-col="${k}"><div class="imgs">${sample[k].map(c => `<img src="${img(c)}" alt="" loading="lazy">`).join('')}</div>
+    return `<div class="col-card" data-col="${k}"><div class="imgs" style="--pl:${plc(sample[k][1] || sample[k][0])}">${sample[k].map(c => `<img src="${img(c)}" alt="" loading="lazy">`).join('')}</div>
       <div class="t"><h3>${C.collections[k].name}</h3><p>${C.collections[k].note}</p><p class="n">${n} ta model</p></div></div>`;
   }).join('');
   document.querySelectorAll('.col-card').forEach(el => el.addEventListener('click', () => { setFilter(el.dataset.col); location.hash = '#katalog'; }));
@@ -53,7 +55,7 @@
   }
   function cardHtml(m) {
     const st = stockOf(m.code), pr = promoOf(m.code), fav = favSet().has(m.code);
-    return `<div class="card" data-code="${esc(m.code)}">
+    return `<div class="card" style="--pl:${plc(m.code)}" data-code="${esc(m.code)}">
       <img src="${img(m.code)}" alt="Madeira ${esc(m.code)}" loading="lazy">
       <button class="heart${fav ? ' on' : ''}" type="button" data-fav="${esc(m.code)}" aria-label="Sevimlilarga">${fav ? '♥' : '♡'}</button>
       <div class="badges">${pr ? `<span class="badge promo">${esc(pr.title)}</span>` : ''}${st ? `<span class="badge stock">Omborda: ${st}</span>` : ''}</div>
@@ -92,7 +94,7 @@
     const m = MODELS.find(x => x.code === code); if (!m) return;
     mdCode = code;
     const st = stockOf(code), pr = promoOf(code);
-    $('#mdImg').src = img(code); $('#mdImg').alt = 'Madeira ' + code;
+    $('.md-img').style.setProperty('--pl', plc(code)); $('#mdImg').src = img(code); $('#mdImg').alt = 'Madeira ' + code;
     $('#mdCol').textContent = C.collections[m.col].name + ' kolleksiyasi';
     $('#mdCode').textContent = '№' + code;
     $('#mdStock').textContent = st ? `Omborda tayyor: ${st} dona` : 'Buyurtma asosida tayyorlanadi';

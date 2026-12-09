@@ -239,10 +239,13 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 /* kenglik/balandligi o'zgaruvchan bloklar: pol balandligi aniq (--fl), eshik pastki cheti doim pol chizig'ida */
 .col-card .imgs,.md-img{background:
   linear-gradient(rgba(90,60,30,.14),rgba(90,60,30,0)) left bottom calc(var(--fl) - 6px)/100% 6px no-repeat,
-  linear-gradient(#fbf8f3,#fbf8f3) left bottom var(--fl)/100% 9px no-repeat,
+  linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 35%,rgba(0,0,0,.25)) left bottom var(--fl)/100% 10px no-repeat,
+  linear-gradient(var(--pl,#fbf8f3),var(--pl,#fbf8f3)) left bottom var(--fl)/100% 10px no-repeat,
   linear-gradient(#e9ddd0,#f1e8de 50%,#e2d3c3) left bottom/100% var(--fl) no-repeat,
   radial-gradient(ellipse 22% 45% at 0 40%,rgba(255,236,190,.95),rgba(255,236,190,0)),
   radial-gradient(ellipse 22% 45% at 100% 40%,rgba(255,236,190,.95),rgba(255,236,190,0)),
   linear-gradient(#efe1cf,#f3e7d8 60%,#e8d7c2)}
 .col-card .imgs img,.md-img img{-webkit-box-reflect:below 0 linear-gradient(transparent 62%,rgba(255,255,255,.3))}
 .col-card .imgs{--fl:40px}
+/* plintus eshik rangida (--pl kartochkaga app.js beradi) */
+.card::before{content:"";position:absolute;z-index:0;left:0;right:0;bottom:calc(40cqw + 36px);height:3.4cqw;background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 35%,rgba(0,0,0,.28)),var(--pl,#fbf8f3);pointer-events:none}
