@@ -53,20 +53,29 @@ window.Cutout = (function () {
       const inside = c.x0 >= main.x0 - 2 && c.x1 <= main.x1 + 2 && c.y0 >= main.y0 - 2 && c.y1 <= main.y1 + 2;
       if (inside && c.cnt > 6) keep.add(c.id);
     }
+    // Eshik chetlari to'g'ri chiziqli: har qatordagi chap/o'ng chegara va har ustundagi tepa/past chegara
+    // median (oyna 41) bilan tekislanadi — "tishlangan" (yeyilgan) chetlar yo'qoladi, zinapoya/egri tepa saqlanadi.
+    const m = new Uint8Array(W * H);
+    for (let p = 0; p < W * H; p++) if (keep.has(lab[p])) m[p] = 1;
+    const med = (arr, r) => { const out = arr.slice(); for (let k = 0; k < arr.length; k++) { if (arr[k] < 0) continue; const w = []; for (let j = Math.max(0, k - r); j <= Math.min(arr.length - 1, k + r); j++) if (arr[j] >= 0) w.push(arr[j]); w.sort((u, v) => u - v); out[k] = w[w.length >> 1]; } return out; };
+    let L = new Array(H).fill(-1), R = new Array(H).fill(-1), Tp = new Array(W).fill(-1), Bt = new Array(W).fill(-1);
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (m[y * W + xx]) { if (L[y] < 0) L[y] = xx; R[y] = xx; }
+    for (let xx = 0; xx < W; xx++) for (let y = 0; y < H; y++) if (m[y * W + xx]) { if (Tp[xx] < 0) Tp[xx] = y; Bt[xx] = y; }
+    // juda qisqa qatorlar/ustunlar (qoldiq) hisobga olinmaydi
+    const rw = L.map((l, y) => l < 0 ? 0 : R[y] - l), ch0 = Tp.map((t, xx) => t < 0 ? 0 : Bt[xx] - t);
+    const maxW = Math.max(...rw), maxH = Math.max(...ch0);
+    for (let y = 0; y < H; y++) if (rw[y] < maxW * 0.15) L[y] = R[y] = -1;
+    for (let xx = 0; xx < W; xx++) if (ch0[xx] < maxH * 0.15) Tp[xx] = Bt[xx] = -1;
+    L = med(L, 20); R = med(R, 20); Tp = med(Tp, 20); Bt = med(Bt, 20);
     let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
-    for (let p = 0, i = 0; p < W * H; p++, i += 4) {
-      if (!keep.has(lab[p])) { d[i + 3] = 0; continue; }
-      const xx = p % W, y = (p / W) | 0;
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+      const i = (y * W + xx) * 4;
+      const inR = L[y] >= 0 && xx >= L[y] && xx <= R[y], inC = Tp[xx] >= 0 && y >= Tp[xx] && y <= Bt[xx];
+      if (!(inR && inC)) { d[i + 3] = 0; continue; }
       if (xx < bx0) bx0 = xx; if (xx > bx1) bx1 = xx; if (y < by0) by0 = y; if (y > by1) by1 = y;
-      // chekka piksellarni yumshatish (fon rangiga yaqin bo'lsa yarim shaffof)
-      const edge = (xx > 0 && bg[p - 1]) || (xx < W - 1 && bg[p + 1]) || (y > 0 && bg[p - W]) || (y < H - 1 && bg[p + W]);
-      if (edge) d[i + 3] = Math.max(0, Math.min(255, Math.round(255 * (dist[p] - T * 0.6) / (T * 0.9))));
+      // 1 px yumshoq chet
+      d[i + 3] = (xx === L[y] || xx === R[y] || y === Tp[xx] || y === Bt[xx]) ? 150 : 255;
     }
-    // pastki chetdagi soya/qoldiq qatorlarni kesamiz: qatordagi eshik eni o'rtachadan ancha kam bo'lsa
-    const rowCnt = y => { let c = 0; for (let xx = bx0; xx <= bx1; xx++) if (d[(y * W + xx) * 4 + 3] > 0) c++; return c; };
-    const mid = rowCnt(((by0 + by1) / 2) | 0);
-    while (by1 > by0 + 10 && rowCnt(by1) < mid * 0.8) by1--;
-    for (let y = by1 + 1; y < H; y++) for (let xx = 0; xx < W; xx++) d[(y * W + xx) * 4 + 3] = 0;
     x.putImageData(im, 0, 0);
     const pad = 1, cw = bx1 - bx0 + 1 + 2 * pad, ch = by1 - by0 + 1 + 2 * pad;
     const out = document.createElement('canvas'); out.width = cw; out.height = ch;
