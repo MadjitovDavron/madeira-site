@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 ALLOWED_ORIGINS = "https://madjitovdavron.github.io,https://madeira.uz,https://www.madeira.uz"
-SITE_URL = "https://madjitovdavron.github.io/madeira-site"
+SITE_URL = "https://madeira.uz"
 
 # id `npx wrangler kv namespace create DB` buyrug'idan keyin yoziladi
 [[kv_namespaces]]
