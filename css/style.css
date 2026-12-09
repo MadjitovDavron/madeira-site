@@ -1,4 +1,4 @@
-:root{--wine:#5c0f1f;--wine2:#7a1a2c;--wine3:#3e0914;--gold:#c9a24a;--gold2:#e6c878;--cream:#faf6ef;--ink:#231a17;--mut:#6f6560;--line:#e5dccf;--ok:#2e7d4f;--bad:#b3261e;--r:10px}
+:root{--door-fx:drop-shadow(0 0 2px rgba(60,35,15,.45)) drop-shadow(6px 4px 10px rgba(60,35,15,.25)) sepia(.06) saturate(1.04);--wine:#5c0f1f;--wine2:#7a1a2c;--wine3:#3e0914;--gold:#c9a24a;--gold2:#e6c878;--cream:#faf6ef;--ink:#231a17;--mut:#6f6560;--line:#e5dccf;--ok:#2e7d4f;--bad:#b3261e;--r:10px}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -40,14 +40,14 @@ nav a:hover{color:var(--gold2)}
 .hero-btns{display:flex;gap:14px;flex-wrap:wrap;margin-top:24px}
 .hero-btns .btn-line{color:#fff}
 .hero-doors{display:flex;gap:14px;justify-content:center;align-items:flex-end}
-.hero-doors img{width:30%;border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.hero-doors img{width:30%;filter:drop-shadow(0 24px 28px rgba(0,0,0,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .hero-doors img:nth-child(2){width:36%}
 /* collections */
 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .col-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .col-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(60,20,20,.12)}
-.col-card .imgs{display:flex;background:var(--wine);padding:14px 10px 0;gap:6px;justify-content:center;height:190px;overflow:hidden}
-.col-card .imgs img{width:31%;object-fit:cover;object-position:top}
+.col-card .imgs{--fl:34px;display:flex;padding:18px 10px var(--fl);gap:8px;justify-content:center;align-items:flex-end;height:210px;overflow:hidden;box-sizing:border-box}
+.col-card .imgs img{width:28%;height:100%;object-fit:contain;object-position:50% 100%;filter:var(--door-fx);-webkit-box-reflect:below 0 linear-gradient(transparent 80%,rgba(255,255,255,.2))}
 .col-card .t{padding:14px 16px}
 .col-card h3{margin:0;color:var(--wine)}
 .col-card p{margin:4px 0 0;color:var(--mut);font-size:14px}
@@ -62,12 +62,18 @@ input,select,textarea{font:inherit;border:1px solid #d6cbbb;border-radius:8px;pa
 input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
 #codeSearch{width:220px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.card{background:var(--wine);border-radius:8px;overflow:hidden;cursor:pointer;position:relative;transition:transform .12s}
+.card{background:#e2d2b8 url(../assets/room.svg?v=2) center bottom 36px/cover;border-radius:8px;overflow:hidden;cursor:pointer;position:relative;transition:transform .12s}
 .card:hover{transform:translateY(-2px)}
-.card img{width:100%;aspect-ratio:9/16;object-fit:contain}
-.card .lbl{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(30,4,10,.85));color:#fff;font-size:13px;display:flex;justify-content:space-between}
+/* eshik (fonsiz rasm) interyer ichida: pastki cheti pol chizig'ida turadi */
+.card img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;object-position:50% 100%;box-sizing:border-box;padding:11% 12% calc(30% + 36px);position:relative;z-index:1;filter:var(--door-fx);-webkit-box-reflect:below 0 linear-gradient(transparent 82%,rgba(255,255,255,.22))}
+/* polga tushgan kontakt soya (eshik pastki chizig'i: kartochka balandligining 16.875% + 36px) */
+.card::after{content:"";position:absolute;z-index:0;left:14%;right:14%;bottom:calc(16.875% + 36px - 7px);height:14px;background:radial-gradient(closest-side,rgba(40,22,8,.55),rgba(40,22,8,0));pointer-events:none}
+/* model kodi tepada (pill), pastda pol va "Narxni ko'rish" ko'rinib turadi */
+.card .lbl{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:11px;pointer-events:none}
+.card .lbl b,.card .lbl span{background:rgba(30,4,10,.86);color:#fff;border-radius:999px;padding:3px 9px;line-height:1.2}
+.card .lbl span{background:rgba(255,255,255,.82);color:var(--wine);font-weight:600}
 .card .lbl b{color:var(--gold2)}
-.card .pick{position:absolute;top:8px;right:8px;background:var(--gold);color:var(--wine3);border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;opacity:0;transition:opacity .15s}
+.card .pick{position:absolute;bottom:44px;right:8px;background:var(--gold);color:var(--wine3);border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;opacity:0;transition:opacity .15s}
 .card:hover .pick{opacity:1}
 .more{text-align:center;margin-top:24px}
 /* configurator */
@@ -82,7 +88,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
 .checks label:first-child{grid-column:1/-1}
 .model-pick{display:flex;gap:14px;align-items:flex-start}
-.model-pick img{width:96px;aspect-ratio:9/16;object-fit:contain;background:var(--wine);border-radius:6px}
+.model-pick img{width:96px;aspect-ratio:9/16;object-fit:contain;object-position:50% 100%;box-sizing:border-box;padding:20px 12px 29px;background:#e2d2b8 url(../assets/room.svg?v=2) center bottom/cover;border-radius:6px}
 .model-pick>div{flex:1}
 .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ccc;cursor:pointer}
@@ -131,9 +137,9 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 .stats-in b{display:block;font:700 clamp(20px,3vw,28px) Georgia,serif;color:var(--gold2)}
 .stats-in span{font-size:13px}
 /* cards: heart, badges, price button */
-.card .heart{position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--wine);font-size:17px;cursor:pointer;line-height:1}
+.card .heart{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--wine);font-size:17px;cursor:pointer;line-height:1}
 .card .heart.on{color:#c0263b}
-.card .badges{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:70%}
+.card .badges{position:absolute;left:8px;right:8px;bottom:44px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%}
 .card .badge{border-radius:999px;font-size:11px;font-weight:700;padding:3px 9px}
 .card .badge.stock{background:var(--ok);color:#fff}
 .card .badge.promo{background:var(--gold);color:var(--wine3)}
@@ -145,8 +151,8 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 /* model dialog */
 .model-dlg{max-width:760px}
 .md{display:grid;grid-template-columns:1fr 1.1fr}
-.md-img{background:var(--wine);padding:18px;display:grid;place-items:center}
-.md-img img{max-height:70vh;width:auto}
+.md-img{--fl:64px;overflow:hidden;padding:30px 18px var(--fl);display:flex;justify-content:center;align-items:flex-end}
+.md-img img{max-height:62vh;width:auto;filter:var(--door-fx);-webkit-box-reflect:below 0 linear-gradient(transparent 82%,rgba(255,255,255,.2))}
 .md-info{padding:24px;position:relative}
 .md-info .eyebrow{color:var(--gold)}
 .md-info h3{font-size:30px;color:var(--wine)}
@@ -217,3 +223,15 @@ dialog::backdrop{background:rgba(30,6,12,.55)}
 .d3-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-top:1px solid var(--line)}
 .d3-bar .small{color:var(--mut);margin-left:auto}
 @media (max-width:620px){.d3-dlg{width:100vw;height:100dvh;max-height:none;margin:0;border-radius:0}.d3-head{font-size:13px}.d3-bar .small{display:none}.d3-bar .btn{flex:1;padding:9px 8px;font-size:13px}}
+.card .lbl,.card .heart,.card .badges,.card .see,.card .pick{z-index:2}
+
+/* Kenglik/balandligi o'zgaruvchan bloklar uchun xona: pol balandligi aniq (--fl), eshik pastki cheti doim pol chizig'ida */
+.col-card .imgs,.md-img{background:
+  linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0)) left bottom calc(var(--fl) - 5px)/100% 5px no-repeat,
+  linear-gradient(#c9a24a,#c9a24a) left bottom calc(var(--fl) + 10px)/100% 2px no-repeat,
+  linear-gradient(#f1e8d8,#f1e8d8) left bottom var(--fl)/100% 10px no-repeat,
+  linear-gradient(#6e4628,#4a2d18) left bottom/100% var(--fl) no-repeat,
+  radial-gradient(ellipse 70% 85% at 50% 0,rgba(255,250,240,.9),rgba(255,246,230,0)),
+  linear-gradient(90deg,rgba(90,58,30,.2),rgba(90,58,30,0) 22%,rgba(90,58,30,0) 78%,rgba(90,58,30,.2)),
+  linear-gradient(#d9c8ad,#ece0cc 55%,#e3d4bb)}
+@media (max-width:620px){.md-img{--fl:48px;padding-top:22px}}

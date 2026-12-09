@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMax slice">
+  <!-- MADEIRA shourum foni: iliq krem devor, eshik ustidan tushgan yorug', oltin chiziqli plintus, yong'oq pol.
+       Eshik pastki chizig'i pol chizig'iga (y=1330) tushadi. -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9c8ad"/><stop offset=".55" stop-color="#ece0cc"/><stop offset="1" stop-color="#e3d4bb"/>
+    </linearGradient>
+    <radialGradient id="spot" cx=".5" cy=".12" r=".75" fx=".5" fy="0">
+      <stop offset="0" stop-color="#fffaf0" stop-opacity=".95"/><stop offset=".45" stop-color="#fff6e6" stop-opacity=".35"/><stop offset="1" stop-color="#fff6e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a3a1e" stop-opacity=".22"/><stop offset=".22" stop-color="#5a3a1e" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#5a3a1e" stop-opacity="0"/><stop offset="1" stop-color="#5a3a1e" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6e4628"/><stop offset="1" stop-color="#4a2d18"/>
+    </linearGradient>
+    <radialGradient id="pool" cx=".5" cy="0" r=".6">
+      <stop offset="0" stop-color="#ffe9c4" stop-opacity=".28"/><stop offset="1" stop-color="#ffe9c4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1330" fill="url(#wall)"/>
+  <!-- shift ostidagi nozik karniz -->
+  <rect width="900" height="26" fill="#cbb795"/><rect y="26" width="900" height="3" fill="#b8975a" opacity=".7"/>
+  <rect width="900" height="1330" fill="url(#spot)"/>
+  <rect width="900" height="1330" fill="url(#side)"/>
+  <!-- plintus: krem, ustida oltin chiziq -->
+  <rect y="1282" width="900" height="48" fill="#f1e8d8"/>
+  <rect y="1282" width="900" height="4" fill="#c9a24a"/>
+  <rect y="1326" width="900" height="4" fill="#8f7550"/>
+  <!-- yong'oq pol, keng taxtalar -->
+  <rect y="1330" width="900" height="270" fill="url(#floor)"/>
+  <g stroke="#2e1b0e" stroke-opacity=".5" stroke-width="2">
+    <path d="M0 1388H900M0 1458H900M0 1540H900"/>
+    <path d="M300 1330v58M690 1330v58M140 1388v70M520 1388v70M860 1388v70M330 1458v82M720 1458v82M90 1540v60M480 1540v60"/>
+  </g>
+  <rect y="1330" width="900" height="270" fill="url(#pool)"/>
+  <rect y="1330" width="900" height="6" fill="#000" opacity=".18"/>
+</svg>

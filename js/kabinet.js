@@ -3,7 +3,7 @@
   const C = window.MADEIRA_CONFIG, S = window.MadeiraStore, esc = S.esc;
   const $ = s => document.querySelector(s);
   const KEY = 'madeira.session';
-  const img = code => `assets/doors/${encodeURIComponent(code)}.jpg`;
+  const img = code => `assets/doors-cut/${encodeURIComponent(code)}.webp`;   // fonsiz eshik (tools/cutout.js)
 
   $('#year').textContent = new Date().getFullYear();
   if (!S.remote) { $('#noApi').hidden = false; $('#noApiPhone').href = C.phoneLink; $('#noApiPhone').textContent = C.phone; return; }
