@@ -3,7 +3,7 @@
   const $ = s => document.querySelector(s), esc = S.esc;
   // admin.madeira.uz da eshik rasmlari asosiy saytdan olinadi (nusxalanmaydi)
   const IMG_BASE = location.hostname.indexOf('admin.') === 0 ? (C.siteUrl || 'https://madeira.uz') + '/' : '';
-  const img = code => `${IMG_BASE}assets/doors-cut/${encodeURIComponent(code)}.webp?v=6`;
+  const img = code => `${IMG_BASE}assets/doors-cut/${encodeURIComponent(code)}.webp?v=7`;
   const LATE_DAYS = 21;   // shu kundan ko'p ketgan va hali tayyor bo'lmagan buyurtma qizil bo'ladi
 
   // tablar
@@ -122,7 +122,11 @@
     const PR = S.prices(), t = (PR.door || {})[NF.col.value], keep = NF.finish.value, keys = t ? Object.keys(t) : Object.keys(C.finishes);
     NF.finish.innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(C.finishes[k] || k)}</option>`).join('');
     NF.finish.value = keys.includes(keep) ? keep : (keys.includes('shpon') ? 'shpon' : keys[0]);
-    $('#nModels').innerHTML = MODELS.filter(m => m.col === NF.col.value).map(m => `<option value="${m.code}">`).join('');
+    // model faqat ro'yxatdan tanlanadi (kod qo'lda yozilmaydi)
+    const keepM = NF.model.value, G = window.MADEIRA_GLASS;
+    const list = MODELS.filter(m => m.col === NF.col.value);
+    NF.model.innerHTML = list.map(m => `<option value="${esc(m.code)}">${esc(m.code)}${G && G.has(m.code) ? ' · oynali' : ''}</option>`).join('');
+    if (list.some(m => m.code === keepM)) NF.model.value = keepM;
   }
   function newParams() {
     const f = NF;
@@ -133,7 +137,12 @@
   let lastNewModel = null;
   function calcNew() {
     const code = NF.model.value.trim().toUpperCase();
-    if (code !== lastNewModel) { lastNewModel = code; if (window.MADEIRA_GLASS && MODELS.some(x => x.code === code)) NF.glass.checked = MADEIRA_GLASS.has(code); }
+    if (code !== lastNewModel) {
+      const prev = lastNewModel, dbl = c => !!(window.MADEIRA_DOUBLE && MADEIRA_DOUBLE.has(c));   // js/catalog-leaves.js
+      lastNewModel = code; if (window.MADEIRA_GLASS && MODELS.some(x => x.code === code)) NF.glass.checked = MADEIRA_GLASS.has(code);
+      if (dbl(code)) { NF.leaves.value = '2'; if (+NF.w.value < C.rules.minW2) NF.w.value = 1400; }
+      else if (prev && dbl(prev)) { NF.leaves.value = '1'; if (+NF.w.value > C.rules.maxW) NF.w.value = 900; }
+    }
     const p = newParams(), r = D.calc(p, S.prices());
     $('#newCalc').innerHTML = `Polotno ${r.leafW}×${r.leafH} mm · korobka ${r.frameW}×${r.frameH} mm · prays bo'yicha: <b>${r.priceUsd == null ? "narx yo'q" : S.fmt(r.priceUsd, 2) + ' $'}</b>` +
       (r.warn.length ? '<br>⚠ ' + r.warn.map(esc).join('<br>⚠ ') : '') + (r.missing.length && r.priceUsd != null ? '<br>Hisobga kirmadi: ' + r.missing.map(esc).join(', ') : '');
@@ -151,8 +160,9 @@
     }
     NF.finish.innerHTML = '';   // yangi oynada qoplama yana standart (shpon) dan boshlanadi
     fillNewCol();
-    NF.model.value = lead && lead.model ? String(lead.model).toUpperCase() : (MODELS.find(x => x.col === NF.col.value) || {}).code || '';
-    $('#newFrom').textContent = lead ? `Murojaatdan: ${lead.name || ''} ${lead.phone} (${new Date(lead.created).toLocaleDateString('ru-RU')}). Saqlangach murojaat "bog'lanildi" deb belgilanadi.` : '';
+    const lm = lead && lead.model && MODELS.find(x => x.code === String(lead.model).toUpperCase() && x.col === NF.col.value);
+    NF.model.value = lm ? lm.code : (MODELS.find(x => x.col === NF.col.value) || {}).code || '';
+    $('#newFrom').textContent = lead ? `Murojaatdan: ${lead.name || ''} ${lead.phone} (${new Date(lead.created).toLocaleDateString('ru-RU')}). Saqlangach murojaat "bog'lanildi" deb belgilanadi.` + (lead.model && !lm ? ` Murojaatdagi model "${lead.model}" katalogda topilmadi — ro'yxatdan tanlang.` : '') : '';
     calcNew(); $('#newDlg').showModal(); NF.name.focus();
   }
   $('#newOrdBtn').addEventListener('click', () => openNew(null));

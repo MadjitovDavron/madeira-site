@@ -1,0 +1,162 @@
+/* ===== 3D konstruktor (konstruktor.html) ===== */
+.kn-page{--kt:56px;--ka:68px;min-height:100vh;padding-bottom:var(--ka)}
+.kn-top{position:sticky;top:0;z-index:30;height:var(--kt);display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--wine3);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.08)}
+.kn-back{color:#eadfd2;text-decoration:none;font-size:14px;white-space:nowrap;padding:6px 12px;border:1px solid rgba(201,162,74,.4);border-radius:999px}
+.kn-back:hover{color:var(--gold2);border-color:var(--gold2)}
+.kn-title{display:flex;align-items:center;gap:10px;margin:0 auto;min-width:0}
+.kn-title .logo-mark{width:30px;height:27px}
+.kn-name{font:600 16px Georgia,serif;letter-spacing:.04em;color:#f3e6c8;white-space:nowrap}
+.kn-title b{font:700 16px Georgia,serif;color:var(--gold2);background:rgba(255,255,255,.07);border:1px solid rgba(201,162,74,.35);border-radius:7px;padding:2px 10px}
+.kn-top .theme-btn{margin-left:0}
+
+.kn{display:grid;grid-template-columns:minmax(0,65fr) minmax(320px,35fr);height:calc(100vh - var(--kt) - var(--ka));height:calc(100dvh - var(--kt) - var(--ka))}
+.kn-stage{display:flex;flex-direction:column;min-height:0;background:#ece6dd;position:relative}
+.kn-tools{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap}
+.kn-seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.kn-seg button{border:0;background:none;font:600 14px system-ui,sans-serif;color:var(--mut);padding:7px 16px;border-radius:999px;cursor:pointer}
+.kn-seg button.on{background:var(--wine);color:#fff}
+.kn-walls{display:flex;align-items:center;gap:6px;margin-left:auto}
+.kn-walls.off{visibility:hidden}
+.kn-wl{font-size:13px;color:var(--mut);margin-right:2px}
+.kn-wc{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);cursor:pointer;padding:0}
+.kn-wc.on{box-shadow:0 0 0 2px var(--wine)}
+.kn-icon{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--wine);display:grid;place-items:center;cursor:pointer;flex:none}
+.kn-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kn-canvas{flex:1;min-height:0;position:relative}
+.kn-view{position:absolute;inset:0;touch-action:none;overflow:hidden}
+.kn-host{position:absolute;inset:0}
+.kn-host canvas{display:block}
+.kn-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:20px;text-align:center;color:#6b5a4c}
+.kn-draw{position:absolute;inset:0;overflow:auto;padding:16px;display:flex;align-items:center;justify-content:center;background:#f7f2ea}
+.kn-draw svg{width:100%;height:100%;max-width:640px}
+.kn-ctl{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap}
+.kn-ctl.off{display:none}
+.kn-ctl .btn{padding:9px 16px;font-size:14px}
+.kn-ctl .btn-line{color:var(--wine);background:#fff}
+.kn-hint{margin-left:auto;font-size:13px;color:var(--mut)}
+.kn-rt{display:inline-flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.kn-rl{font-size:13px;color:var(--mut);padding:0 6px 0 9px}
+.kn-rt button{border:0;background:none;font:600 13px system-ui,sans-serif;color:var(--mut);padding:6px 12px;border-radius:999px;cursor:pointer}
+.kn-rt button.on{background:var(--wine);color:#fff}
+.kn-stage.fs{background:#ece6dd}
+/* rang ro'yxati 3D ustida (chap yuqori) */
+.kn-cp{position:absolute;top:10px;left:10px;z-index:5;width:min(250px,calc(100% - 20px))}
+.kn-cp-btn{display:flex;align-items:center;gap:9px;width:100%;padding:7px 12px 7px 7px;border:1px solid rgba(0,0,0,.1);border-radius:10px;background:rgba(255,255,255,.95);color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(40,20,10,.15);text-align:left}
+.kn-cp-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kn-cp-sw,.kn-cp-it i{width:26px;height:26px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.kn-chev{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.kn-cp-btn[aria-expanded=true] .kn-chev{transform:rotate(180deg)}
+.kn-cp-pop{margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(40,20,10,.22);padding:8px;display:flex;flex-direction:column;gap:6px}
+.kn-cp-pop[hidden]{display:none!important}
+.kn-cp-pop input{padding:7px 10px;font-size:14px}
+.kn-cp-list{max-height:min(300px,45vh);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px}
+.kn-cp-it{display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px;border-radius:7px;font:14px system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.kn-cp-it:hover{background:rgba(201,162,74,.15)}
+.kn-cp-it.on{background:rgba(92,15,31,.1);font-weight:700;color:var(--wine)}
+.kn-cp-none{margin:6px;color:var(--mut);font-size:13px}
+
+/* o'ng panel */
+.kn-panel{overflow-y:auto;overscroll-behavior:contain;background:#fff;border-left:1px solid var(--line);padding:18px 20px 24px}
+.kn-model{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.kn-thumb{border:0;padding:0;cursor:pointer;border-radius:8px;flex:none;line-height:0;overflow:hidden;background:linear-gradient(#f3e8da,#ece0cf 80%,var(--pl,#fbf8f3) 80%,var(--pl,#fbf8f3) 83%,#e4d6c4 83%)}
+.kn-thumb img{width:78px;aspect-ratio:3/5;object-fit:contain;object-position:50% 83%;box-sizing:border-box;padding:8% 10% 17%;filter:var(--door-fx)}
+.kn-thumb:hover{box-shadow:0 0 0 2px var(--gold)}
+.kn-eyebrow{margin:0;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;font-size:12px;font-weight:600}
+.kn-model h1{margin:2px 0 8px;font-size:28px;color:var(--wine)}
+.kn-pick{padding:7px 14px;font-size:14px;color:var(--wine)}
+.kn-grp{margin:0 0 14px}
+.kn-panel label{display:block;font-size:13px;color:var(--mut)}
+.kn-panel label input:not([type=checkbox]),.kn-panel label select{margin-top:4px;color:var(--ink)}
+.kn-lbl{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.kn-lbl b{color:var(--ink)}
+.kn-lbl small{font-size:12px}
+.kn-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:14px}
+.kn-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kn-check{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:14px!important;min-height:42px}
+.kn-check input{width:auto;margin:0}
+.kn-panel input.bad{border-color:var(--bad);outline-color:var(--bad)}
+.kn-err{margin:6px 0 0;color:var(--bad);font-size:13px}
+.kn-opts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.kn-opts button{border:1px solid #d6cbbb;background:#fff;border-radius:8px;padding:9px 6px;font:600 14px system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.kn-opts button.on{background:var(--wine);border-color:var(--wine);color:#fff}
+.kn-more{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.kn-more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--wine)}
+.kn-more[open] summary{margin-bottom:10px}
+.kn-panel .swatches .sw{padding:0}
+.kn-panel .price{margin-top:12px}
+.breakdown{font-size:13px;margin-top:6px}
+.breakdown table{width:100%;border-collapse:collapse}
+.breakdown td{padding:3px 0;border-bottom:1px solid var(--line)}
+.breakdown td:last-child{text-align:right}
+
+/* pastki tugmalar */
+.kn-actions{position:fixed;left:0;right:0;bottom:0;z-index:30;height:var(--ka);display:flex;align-items:center;gap:10px;padding:0 16px;padding-bottom:env(safe-area-inset-bottom);background:var(--wine3);box-shadow:0 -4px 18px rgba(0,0,0,.18)}
+.kn-sum{margin-right:auto;display:flex;flex-direction:column;line-height:1.2;color:#eadfd2;font-size:12px;min-width:0}
+.kn-sum b{font:700 19px Georgia,serif;color:var(--gold2);white-space:nowrap}
+.kn-sum-gate{border:0;background:none;padding:0;font:700 19px Georgia,serif;color:#b9a99c;letter-spacing:.06em;cursor:pointer;text-align:left}
+.kn-actions .btn{padding:11px 22px;white-space:nowrap}
+.kn-actions .btn-line{color:#f3e6c8;display:inline-flex;align-items:center;gap:8px}
+.kn-actions .btn-line svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+.kn-toast{position:fixed;left:50%;bottom:calc(var(--ka) + 14px);transform:translateX(-50%);z-index:40;background:#231a17;color:#fff;padding:9px 18px;border-radius:999px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+
+@media (max-width:860px){
+  .kn{display:block;height:auto}
+  .kn-stage{height:min(64vh,620px);height:min(64dvh,620px)}
+  .kn-panel{border-left:0;border-top:1px solid var(--line);overflow:visible;padding:16px}
+  .kn-hint{display:none}
+  .kn-name{display:none}
+  .kn-ctl .btn{flex:1;padding:9px 8px;font-size:13px}
+  .kn-rt{width:100%;justify-content:center}
+  .kn-rt button{flex:1}
+  .kn-tools{gap:8px;padding:8px}
+  .kn-wl{display:none}
+  .kn-wc{width:22px;height:22px}
+  .kn-seg button{padding:6px 12px;font-size:13px}
+  .kn-cp{width:min(210px,calc(100% - 20px))}
+}
+@media (max-width:520px){
+  .kn-top{gap:8px;padding:0 10px}
+  .kn-back{font-size:13px;padding:5px 10px}
+  .kn-actions{gap:8px;padding:0 10px}
+  .kn-actions .btn{padding:10px 14px;font-size:14px}
+  .kn-sum b,.kn-sum-gate{font-size:16px}
+  .kn-3{grid-template-columns:1fr 1fr}
+  .kn-3 label:last-child{grid-column:1/-1}
+  .kn-walls{margin-left:0}
+}
+
+/* tungi rejim */
+html[data-theme=dark] body.kn-page .kn-stage,html[data-theme=dark] body.kn-page .kn-stage.fs{background:#221c19}
+html[data-theme=dark] body.kn-page :is(.kn-panel,.kn-seg,.kn-icon,.kn-cp-pop){background:var(--surf);border-color:var(--line);color:var(--ink)}
+html[data-theme=dark] body.kn-page .kn-icon{color:var(--head)}
+html[data-theme=dark] body.kn-page .kn-seg button.on,html[data-theme=dark] body.kn-page .kn-opts button.on{background:#7a1a2c;border-color:#7a1a2c;color:#fff}
+html[data-theme=dark] body.kn-page .kn-opts button{background:#1b1614;color:var(--ink);border-color:#4a3f39}
+html[data-theme=dark] body.kn-page :is(.kn-model h1,.kn-more summary){color:var(--head)}
+html[data-theme=dark] body.kn-page .kn-pick{color:var(--head)!important}
+html[data-theme=dark] body.kn-page .kn-ctl .btn-line{background:transparent;color:var(--ink)}
+html[data-theme=dark] body.kn-page .kn-cp-btn{background:rgba(33,27,25,.94);color:var(--ink);border-color:#4a3f39}
+html[data-theme=dark] body.kn-page .kn-cp-it{color:var(--ink)}
+html[data-theme=dark] body.kn-page .kn-cp-it.on{background:rgba(230,200,120,.14);color:var(--head)}
+html[data-theme=dark] body.kn-page .kn-load{color:#b9aa9c}
+html[data-theme=dark] body.kn-page .kn-draw{background:#f4efe7}
+html[data-theme=dark] body.kn-page .kn-wc{border-color:#2a2321}
+html[data-theme=dark] body.kn-page .kn-rt{background:var(--surf);border-color:var(--line)}
+html[data-theme=dark] body.kn-page .kn-rt button{color:var(--ink)}
+html[data-theme=dark] body.kn-page .kn-rt button.on{background:#7a1a2c;color:#fff}
+html[data-theme=dark] body.kn-page .kn-actions{background:#0e0b0a;border-top:1px solid #3a312d}
+html[data-theme=dark] body.kn-page .kn-actions .btn-line{color:#f3e6c8!important}
+html[data-theme=dark] body.kn-page .gate-btn{color:var(--head)}
+@media (max-width:420px){
+  .kn-tools{flex-wrap:nowrap;gap:6px}
+  .kn-seg button{padding:6px 9px}
+  .kn-walls{gap:4px}
+  .kn-wc{width:19px;height:19px}
+  .kn-icon{width:32px;height:32px}
+  #knShare span{display:none}
+  #knShare{padding:10px 12px}
+  .kn-sum b,.kn-sum-gate{font-size:14px;white-space:normal}
+  .kn-title b{font-size:14px;padding:2px 7px}
+}
+.kn-rt[hidden]{display:none!important}
+/* model kodi: to'g'ri (lining) raqamlar — Georgia'da "P045" "Po45" bo'lib ko'rinardi */
+.kn-title b,.kn-model h1{font-family:Cambria,"Palatino Linotype","Book Antiqua",Georgia,serif;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}

@@ -4,8 +4,9 @@
   const $ = s => document.querySelector(s), esc = S.esc;
   // plintus rangi = eshik nalichnigi rangi (js/door-colors.js)
   const plc = code => (window.DOOR_COLORS || {})[code] || '#fbf8f3';
-  const img = code => `assets/doors-cut/${encodeURIComponent(code)}.webp?v=6`;   // fonsiz eshik (tools/cutout.js)
+  const img = code => `assets/doors-cut/${encodeURIComponent(code)}.webp?v=7`;   // fonsiz eshik (tools/cutout.js)
   const colOrder = ['E', 'P', 'S', 'H'];
+  const isDouble = code => !!(window.MADEIRA_DOUBLE && MADEIRA_DOUBLE.has(code));   // js/catalog-leaves.js
   let rate = { rate: null };
 
   // aloqa
@@ -51,11 +52,12 @@
   function list() {
     const q = $('#codeSearch').value.trim().toUpperCase();
     const fs = favSet();
-    return MODELS.filter(m => (filter === 'all' || m.col === filter || (filter === 'fav' && fs.has(m.code)) || (filter === 'stock' && stockOf(m.code) > 0)) && (!q || m.code.indexOf(q) >= 0));
+    return MODELS.filter(m => (filter === 'all' || m.col === filter || (filter === 'fav' && fs.has(m.code)) || (filter === 'stock' && stockOf(m.code) > 0)) && (!q || m.code.indexOf(q) >= 0))
+      .sort((a, b) => colOrder.indexOf(a.col) - colOrder.indexOf(b.col));   // "Hammasi": kolleksiyalar chiplar tartibida (Prestij birinchi)
   }
   function cardHtml(m) {
     const st = stockOf(m.code), pr = promoOf(m.code), fav = favSet().has(m.code);
-    return `<div class="card" style="--pl:${plc(m.code)}" data-code="${esc(m.code)}">
+    return `<div class="card${isDouble(m.code) ? ' wide' : ''}" style="--pl:${plc(m.code)}" data-code="${esc(m.code)}">
       <img src="${img(m.code)}" alt="Madeira ${esc(m.code)}" loading="lazy">
       <button class="heart${fav ? ' on' : ''}" type="button" data-fav="${esc(m.code)}" aria-label="Sevimlilarga">${fav ? '♥' : '♡'}</button>
       <div class="badges">${pr ? `<span class="badge promo">${esc(pr.title)}</span>` : ''}${st ? `<span class="badge stock">Omborda: ${st}</span>` : ''}</div>
@@ -101,14 +103,16 @@
     $('#mdPromo').textContent = pr ? pr.title + (pr.until ? ` (${pr.until} gacha)` : '') : '';
     $('#mdPromo').hidden = !pr;
     $('#mdFav').textContent = favSet().has(code) ? '♥ Sevimlilarda' : '♡ Sevimlilarga';
+    $('#md3d').href = 'konstruktor.html?m=' + encodeURIComponent(code);
     $('#modelDlg').showModal();
   }
-  function pickModel(code) {
-    const m = MODELS.find(x => x.code === code);
+  function pickModel(code, stay) {
+    const m = MODELS.find(x => x.code === code); if (!m) return;
     form.col.value = m.col; fillModels(); form.model.value = m.code;
     if (m.col === 'H' && ['yongoq', 'qora-yongoq', 'olcha'].includes(color)) setColor('oq');
     if (m.col !== 'H' && ['oq', 'kulrang', 'antrasit', 'kok'].includes(color)) setColor('yongoq');
-    update(); $('#konfigurator').scrollIntoView({ behavior: 'smooth' });
+    const sp = window.DoorSpec && DoorSpec.raw(m.code); if (sp && sp.c && C.colors.some(c => c.id === sp.c)) setColor(sp.c);   // spec: katalogdagi asl rang
+    update(); if (!stay) $('#konfigurator').scrollIntoView({ behavior: 'smooth' });
   }
   $('#mdClose').addEventListener('click', () => $('#modelDlg').close());
   $('#modelDlg').addEventListener('click', e => { if (e.target === $('#modelDlg')) $('#modelDlg').close(); });
@@ -175,8 +179,53 @@
     form.finish.innerHTML = keys.map(k => `<option value="${k}">${esc(C.finishes[k] || k)}</option>`).join('');
     form.finish.value = keys.includes(keep) ? keep : (keys.includes('shpon') ? 'shpon' : keys[0]);
   }
-  function fillModels() { $('#modelList').innerHTML = MODELS.filter(m => m.col === form.col.value).map(m => `<option value="${m.code}">`).join(''); fillFinish(); }
+  function fillModels() { fillFinish(); }
   form.col.addEventListener('change', () => { fillModels(); const f = MODELS.find(m => m.col === form.col.value); form.model.value = f ? f.code : ''; update(); });
+
+  // ---- model tanlash oynasi: kod yozilmaydi, rasm bo'yicha tanlanadi (form.model — yashirin maydon) ----
+  const mp = { dlg: $('#mpDlg'), grid: $('#mpGrid'), q: $('#mpSearch'), col: 'P' };
+  const hasGlass = code => !!(window.MADEIRA_GLASS && MADEIRA_GLASS.has(code));
+  $('#mpCols').innerHTML = colOrder.map(k => `<button type="button" class="chip" role="tab" data-k="${k}">${C.collections[k].name}</button>`).join('');
+  function mpItems() { return [...mp.grid.querySelectorAll('.mp-it')]; }
+  function mpRender() {
+    const q = mp.q.value.trim().toUpperCase().replace(/^№\s*/, ''), cur = form.model.value;
+    document.querySelectorAll('#mpCols .chip').forEach(b => { const on = !q && b.dataset.k === mp.col; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const l = MODELS.filter(m => q ? m.code.indexOf(q) >= 0 : m.col === mp.col);
+    $('#mpTitle').textContent = q ? `Qidiruv: ${l.length} ta model` : `${C.collections[mp.col].name}: ${l.length} ta model`;
+    mp.grid.innerHTML = l.map(m => `<button type="button" class="mp-it${m.code === cur ? ' on' : ''}" role="option" aria-selected="${m.code === cur}" data-code="${esc(m.code)}" style="--pl:${plc(m.code)}">
+      <span class="mp-im"><img src="${img(m.code)}" alt="" loading="lazy" decoding="async"></span><b>${esc(m.code)}</b>${hasGlass(m.code) ? '<i title="Katalog rasmida oynali">oynali</i>' : ''}</button>`).join('') ||
+      '<p class="mp-none">Bunday kodli model topilmadi.</p>';
+  }
+  function mpOpen() {
+    mp.col = form.col.value; mp.q.value = ''; mpRender();
+    mp.dlg.showModal();
+    const on = mp.grid.querySelector('.mp-it.on') || mp.grid.querySelector('.mp-it');
+    mp.grid.scrollTop = 0;
+    if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'center' }); }
+  }
+  function mpChoose(code) { mp.dlg.close(); pickModel(code, true); $('#mpBtn').focus({ preventScroll: true }); }
+  $('#mpBtn').addEventListener('click', mpOpen);
+  $('#mpThumb').addEventListener('click', mpOpen);
+  $('#mpClose').addEventListener('click', () => mp.dlg.close());
+  mp.dlg.addEventListener('click', e => { if (e.target === mp.dlg) mp.dlg.close(); });
+  $('#mpCols').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; mp.col = b.dataset.k; mp.q.value = ''; mpRender(); mp.grid.scrollTop = 0; });
+  mp.q.addEventListener('input', () => { mpRender(); mp.grid.scrollTop = 0; });
+  mp.q.addEventListener('keydown', e => {
+    const its = mpItems();
+    if (e.key === 'Enter') { e.preventDefault(); if (its.length) mpChoose(its[0].dataset.code); }
+    else if (e.key === 'ArrowDown' && its.length) { e.preventDefault(); its[0].focus(); }
+  });
+  mp.grid.addEventListener('click', e => { const b = e.target.closest('.mp-it'); if (b) mpChoose(b.dataset.code); });
+  mp.grid.addEventListener('keydown', e => {
+    const its = mpItems(), i = its.indexOf(document.activeElement); if (i < 0) return;
+    if (e.key.length === 1 && /[\w-]/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { mp.q.focus(); return; }   // harf/raqam — qidiruvga
+    const cols = its.filter(x => x.offsetTop === its[0].offsetTop).length || 1;
+    const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -i, End: its.length - 1 - i, PageDown: cols * 3, PageUp: -cols * 3 }[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp' && i < cols) { mp.q.focus(); return; }
+    const n = its[Math.max(0, Math.min(its.length - 1, i + d))]; n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' });
+  });
   let color = 'yongoq';
   $('#swatches').innerHTML = C.colors.map(c => `<span class="sw" data-id="${c.id}" title="${esc(c.name)}" style="background:${c.hex}"></span>`).join('');
   $('#swatches').addEventListener('click', e => { const s = e.target.closest('.sw'); if (s) { setColor(s.dataset.id); update(); } });
@@ -202,7 +251,7 @@
     $('#d3Open').textContent = '🚪 Eshikni ochish';
     $('#d3Dlg').showModal();
     try {
-      const mod = await import(new URL('js/door3d.js?v=4', document.baseURI).href);
+      const mod = await import(new URL('js/door3d.js?v=12', document.baseURI).href);
       d3 = await mod.show($('#d3View'), p, r);
       d3.onToggle = open => { $('#d3Open').textContent = open ? '🚪 Eshikni yopish' : '🚪 Eshikni ochish'; };
     } catch (e) {
@@ -216,19 +265,28 @@
   $('#d3Dlg').addEventListener('close', () => { if (d3) { d3.dispose(); d3 = null; } });
 
   let lastModel = null;
+  // ikki tabaqali model tanlansa — "Ikki tabaqali" va mos en (mijoz keyin o'zgartirishi mumkin); bir tabaqaliga qaytsa — aksincha
+  function leavesFor(code, prev) {
+    const R = C.rules;
+    if (isDouble(code)) { form.leaves.value = '2'; if (+form.w.value < R.minW2) form.w.value = 1400; }
+    else if (prev && isDouble(prev)) { form.leaves.value = '1'; if (+form.w.value > R.maxW) form.w.value = 800; }
+  }
   function update() {
     // model almashganda "Oynali" belgisi modelning o'ziga qarab qo'yiladi (katalog rasmida oyna bormi)
     const code = form.model.value.trim().toUpperCase();
-    if (code !== lastModel) { lastModel = code; if (window.MADEIRA_GLASS && MODELS.some(x => x.code === code)) form.glass.checked = MADEIRA_GLASS.has(code); }
+    if (code !== lastModel) { const prev = lastModel; lastModel = code; if (window.MADEIRA_GLASS && MODELS.some(x => x.code === code)) form.glass.checked = MADEIRA_GLASS.has(code); if (MODELS.some(x => x.code === code)) leavesFor(code, prev); }
     const p = params(), r = D.calc(p, S.prices());
     last = { p, r };
     const m = MODELS.find(x => x.code === p.model);
     $('#pickImg').src = m ? img(m.code) : img(MODELS.find(x => x.col === p.col).code);
+    $('#pickImg').alt = m ? 'Madeira ' + m.code : 'Tanlangan model';
+    $('#mpCode').textContent = m ? '№' + m.code : 'Tanlang';
     $('#drawing').innerHTML = D.svg(p, r);
     const photoGlass = m && window.MADEIRA_GLASS && MADEIRA_GLASS.has(m.code);
-    $('#warn').innerHTML = (m ? '' : `<p>"${esc(p.model)}" kodli model katalogda yo'q.</p>`) +
-      (m && photoGlass && !p.glass ? `<p>Rasmda bu model oynali. Siz oynasiz (ДГ) variantni tanladingiz: oyna o'rniga yog'och panel qo'yiladi.</p>` : '') +
-      (m && !photoGlass && p.glass ? `<p>Bu model katalogda oynasiz. Oynali (ДО) variant chizmada taxminiy ko'rsatilgan, oyna shakli zamerda kelishiladi.</p>` : '') + r.warn.map(w => `<p>${esc(w)}</p>`).join('');
+    $('#warn').innerHTML = (m ? '' : `<p>"${esc(p.model)}" kodli model katalogda yo'q.</p>`) + r.warn.map(w => `<p>${esc(w)}</p>`).join('');
+    // oyna har qanday modelga qo'yiladi — bu ogohlantirish emas, oddiy ma'lumot
+    $('#info').innerHTML = !m ? '' : (isDouble(m.code) ? `<p>Ikki tabaqali model (katalog rasmida). Kerak bo'lsa, «Tabaqa» maydonida bir tabaqalini tanlang.</p>` : '') + (photoGlass && !p.glass ? `<p>Rasmda bu model oynali. Siz oynasiz (ДГ) variantni tanladingiz: oyna o'rniga yog'och panel qo'yiladi.</p>` : '') +
+      (!photoGlass && p.glass ? `<p>Oyna o'rnatiladi (ДО): oyna shakli va turi zamerda tanlanadi.</p>` : '');
     const colName = (C.colors.find(c => c.id === p.color) || {}).name;
     $('#spec').innerHTML = [
       ['Model', `${C.collections[p.col].name} ${p.model}${p.glass ? ', oynali' : ''}`],
@@ -314,6 +372,22 @@
     ["O'rnatish", "Usta o'rnatadi, siz qabul qilasiz"]
   ].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 
+  // konstruktor.html dan kelgan parametrlar (index.html?m=P045&col=P&color=...#konfigurator) — konfiguratorga qo'yiladi
+  (function fromQuery() {
+    const Q = new URLSearchParams(location.search), g = k => Q.get(k);
+    const m = MODELS.find(x => x.code === (g('m') || '').trim().toUpperCase()); if (!m) return;
+    const sel = (el, v) => { if (v !== null && [...el.options].some(o => o.value === v)) el.value = v; };
+    form.col.value = m.col; fillModels(); form.model.value = m.code;
+    if (C.colors.some(c => c.id === g('color'))) setColor(g('color'));
+    sel(form.finish, g('finish'));
+    lastModel = m.code; form.glass.checked = g('glass') !== null ? g('glass') === '1' : hasGlass(m.code);
+    ['w', 'h', 'wall'].forEach(k => { if (g(k) && !isNaN(+g(k))) form[k].value = Math.round(+g(k)); });
+    sel(form.leaves, g('leaves')); sel(form.hingeSide, g('hinge')); sel(form.swing, g('swing'));
+    sel(form.nal, g('nal')); sel(form.nalType, g('nt')); sel(form.lock, g('lk')); sel(form.hinge, g('nv'));
+    if (g('db') !== null) form.dobor.checked = g('db') === '1';
+    if (g('ins') !== null) form.install.checked = g('ins') === '1';
+    if (location.hash === '#konfigurator') addEventListener('load', () => $('#konfigurator').scrollIntoView());
+  })();
   renderGrid(); update();
   // joriy prays serverdan (ERP'da o'zgartirilgan bo'lsa) — kelgach qayta hisoblaymiz
   S.loadPrices().then(changed => { if (changed) { PR = S.prices(); fillPriceOpts(); fillFinish(); update(); } });

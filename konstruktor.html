@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D konstruktor — MADEIRA eshiklari</title>
+<meta name="description" content="MADEIRA 3D konstruktor: eshik modeli, rangi, o'lchami va ochilish tomonini tanlang — eshikni 3D ko'rinishda aylantirib ko'ring va narxini hisoblang.">
+<link rel="canonical" href="https://madeira.uz/konstruktor.html">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#5c0f1f">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MADEIRA">
+<meta property="og:title" content="3D konstruktor — MADEIRA eshiklari">
+<meta property="og:description" content="Eshikni o'z o'lchamingizda 3D ko'rinishda yig'ing va narxini hisoblang.">
+<meta property="og:image" content="https://madeira.uz/assets/icons/og-image.png">
+<script>
+  // kunduzgi / tungi rejim sahifa chizilishidan oldin (js/theme.js tugmani boshqaradi)
+  (function () { var t = null; try { t = localStorage.getItem('madeira.theme'); } catch (e) { }
+    if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/konstruktor.css?v=4">
+</head>
+<body class="kn-page">
+<header class="kn-top">
+  <a class="kn-back" href="index.html#katalog"><span aria-hidden="true">←</span> Saytga qaytish</a>
+  <div class="kn-title"><span class="logo-mark" aria-hidden="true"></span><span class="kn-name">3D konstruktor</span><b id="knCode">№—</b></div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Tungi rejim" title="Tungi rejim"><svg class="sun" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="moon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
+</header>
+
+<main class="kn">
+  <section class="kn-stage" id="knStage" aria-label="Eshik ko'rinishi">
+    <div class="kn-tools">
+      <div class="kn-seg" role="tablist" aria-label="Ko'rinish">
+        <button type="button" role="tab" class="on" data-mode="3d" aria-selected="true">3D ko'rinish</button>
+        <button type="button" role="tab" data-mode="2d" aria-selected="false">Rasm</button>
+      </div>
+      <div class="kn-walls" id="knWalls" role="radiogroup" aria-label="Devor rangi"><span class="kn-wl">Devor:</span></div>
+      <button type="button" class="kn-icon" id="knFull" aria-label="To'liq ekran" title="To'liq ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="kn-canvas">
+      <div class="kn-view" id="knView"><p class="kn-load">3D model tayyorlanmoqda…</p></div>
+      <div class="kn-draw" id="knDraw" hidden></div>
+      <div class="kn-cp" id="knCp">
+        <button type="button" class="kn-cp-btn" id="knCpBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Eshik rangi"><i class="kn-cp-sw" id="knCpSw"></i><span id="knCpName">Rang</span><svg class="kn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="kn-cp-pop" id="knCpPop" hidden>
+          <input type="search" id="knCpQ" placeholder="Qidirish..." aria-label="Rangni qidirish" autocomplete="off">
+          <div class="kn-cp-list" id="knCpList" role="listbox" aria-label="Eshik rangi"></div>
+        </div>
+      </div>
+    </div>
+    <div class="kn-ctl" id="knCtl">
+      <button type="button" class="btn btn-gold" id="knOpen">Eshikni ochish</button>
+      <button type="button" class="btn btn-line" id="knFront">Koridor tomoni</button>
+      <button type="button" class="btn btn-line" id="knBack">Xona tomoni</button>
+      <div class="kn-rt" id="knRt" role="radiogroup" aria-label="Xona turi" hidden><span class="kn-rl">Xona:</span><button type="button" role="radio" data-rt="yotoqxona" aria-checked="true" class="on">Yotoqxona</button><button type="button" role="radio" data-rt="mehmonxona" aria-checked="false">Mehmonxona</button></div>
+      <span class="kn-hint">Aylantirish uchun suring, eshikni ochish uchun ustiga bosing</span>
+    </div>
+  </section>
+
+  <aside class="kn-panel" id="knPanel" aria-label="Eshik parametrlari">
+    <form id="knForm" autocomplete="off" novalidate>
+      <div class="kn-model">
+        <button type="button" class="kn-thumb" id="knThumb" aria-label="Boshqa model tanlash"><img id="knImg" alt=""></button>
+        <div>
+          <p class="kn-eyebrow" id="knCol"></p>
+          <h1 id="knH">№—</h1>
+          <button type="button" class="btn btn-line kn-pick" id="knPick">Boshqa model ▾</button>
+        </div>
+      </div>
+
+      <div class="kn-grp">
+        <label>Kolleksiya <select name="col" id="kCol"></select></label>
+      </div>
+      <div class="kn-grp">
+        <span class="kn-lbl">Rang: <b id="knColorName"></b></span>
+        <div class="swatches" id="knSw"></div>
+      </div>
+      <div class="kn-grp kn-2">
+        <label>Qoplama <select name="finish" id="kFinish"></select></label>
+        <label class="kn-check"><input type="checkbox" name="glass"> Oynali (ДО)</label>
+      </div>
+
+      <div class="kn-grp">
+        <span class="kn-lbl">Proyom o'lchami, mm</span>
+        <div class="kn-3">
+          <label>Bo'yi <input type="number" name="h" value="2060" min="1500" max="3000" step="5" inputmode="numeric"></label>
+          <label>Eni <input type="number" name="w" value="800" min="400" max="2400" step="5" inputmode="numeric"></label>
+          <label>Devor qalinligi <input type="number" name="wall" value="120" min="40" max="600" step="5" inputmode="numeric"></label>
+        </div>
+        <p class="kn-err" id="knErr" hidden></p>
+      </div>
+
+      <div class="kn-grp">
+        <span class="kn-lbl">Tabaqa</span>
+        <div class="kn-opts" data-name="leaves"><button type="button" data-v="1">1 tabaqali</button><button type="button" data-v="2">2 tabaqali</button></div>
+      </div>
+      <div class="kn-grp">
+        <span class="kn-lbl">Ruchka tomoni <small>(naveslar qarama-qarshi tomonda)</small></span>
+        <div class="kn-opts" data-name="handle"><button type="button" data-v="chap">Chap</button><button type="button" data-v="ong">O'ng</button></div>
+      </div>
+      <div class="kn-grp">
+        <span class="kn-lbl">Ochilish yo'nalishi</span>
+        <div class="kn-opts" data-name="swing"><button type="button" data-v="tashqari">Tashqariga</button><button type="button" data-v="ichkari">Ichkariga</button></div>
+      </div>
+
+      <div class="kn-grp kn-2">
+        <label>Nalichnik <select name="nal"><option value="2">Ikki tomonga</option><option value="1">Bir tomonga</option><option value="0">Kerak emas</option></select></label>
+        <label>Nalichnik turi <select name="nalType" id="kNalType"></select></label>
+      </div>
+      <details class="kn-more">
+        <summary>Furnitura va xizmatlar</summary>
+        <div class="kn-2">
+          <label>Qulf <select name="lock" id="kLock"></select></label>
+          <label>Naves <select name="hinge" id="kHinge"></select></label>
+        </div>
+        <label class="kn-check"><input type="checkbox" name="dobor" checked> Obshivka / dobor (devor qalin bo'lsa)</label>
+        <label class="kn-check"><input type="checkbox" name="install"> O'rnatib berish</label>
+      </details>
+
+      <div class="info" id="knInfo"></div>
+      <div class="warn" id="knWarn"></div>
+      <table class="spec" id="knSpec"></table>
+      <div class="price" id="knPrice"></div>
+      <button type="button" class="btn btn-line wide gate-btn" id="knGate" hidden>Narxni ko'rish</button>
+    </form>
+  </aside>
+</main>
+
+<div class="kn-actions">
+  <div class="kn-sum" id="knSum"></div>
+  <button type="button" class="btn btn-line" id="knShare" aria-label="Ulashish"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg><span>Ulashish</span></button>
+  <a class="btn btn-gold" id="knOrder" href="index.html#konfigurator">Buyurtma berish</a>
+</div>
+<div class="kn-toast" id="knToast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="mpDlg" class="mp-dlg" aria-labelledby="mpTitle">
+  <div class="mp-head">
+    <b id="mpTitle">Model tanlash</b>
+    <button class="mp-x" id="mpClose" type="button" aria-label="Yopish">✕</button>
+  </div>
+  <div class="mp-tools">
+    <div class="chips mp-cols" id="mpCols" role="tablist" aria-label="Kolleksiya"></div>
+    <input type="search" id="mpSearch" placeholder="Kod bo'yicha qidirish, masalan 045" aria-label="Model kodi bo'yicha qidirish" autocomplete="off" inputmode="search">
+  </div>
+  <div class="mp-grid" id="mpGrid" role="listbox" aria-labelledby="mpTitle"></div>
+</dialog>
+
+<dialog id="leadDlg">
+  <form method="dialog" id="leadForm" class="order-form">
+    <h3 id="leadTitle">Narxni ko'rish</h3>
+    <p class="small">Narxni ko'rish uchun telefon raqamingizni qoldiring — menejerimiz siz bilan bog'lanadi.</p>
+    <label>Ismingiz <input name="name" maxlength="80"></label>
+    <label>Telefon <input name="phone" type="tel" required placeholder="+998 90 123 45 67" maxlength="20"></label>
+    <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="dlg-btns">
+      <button value="cancel" class="btn btn-line" formnovalidate>Yopish</button>
+      <button value="ok" class="btn btn-gold">Yuborish</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/config.js?v=7"></script>
+<script src="js/catalog.js?v=7"></script>
+<script src="js/catalog-glass.js?v=2"></script>
+<script src="js/catalog-leaves.js?v=1"></script>
+<script src="js/store.js?v=8"></script>
+<script src="js/door-spec.js?v=1"></script>
+<script src="js/specs/E.js?v=2"></script>
+<script src="js/specs/P1.js?v=2"></script>
+<script src="js/specs/P2.js?v=2"></script>
+<script src="js/specs/S.js?v=2"></script>
+<script src="js/specs/H.js?v=2"></script>
+<script src="js/door.js?v=14"></script>
+<script src="js/door-colors.js?v=2"></script>
+<script src="js/theme.js?v=1"></script>
+<script src="js/konstruktor.js?v=8"></script>
+</body>
+</html>

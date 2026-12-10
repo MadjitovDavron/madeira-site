@@ -18,7 +18,7 @@
     if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t); })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=14">
 <link rel="stylesheet" href="css/erp.css?v=8">
 </head>
 <body class="staff">
@@ -144,7 +144,7 @@
     <fieldset><legend>Eshik</legend>
       <div class="grid3">
         <label>Kolleksiya <select name="col"></select></label>
-        <label>Model <input name="model" list="nModels" required maxlength="20"></label>
+        <label>Model <select name="model" required></select></label>
         <label>Qoplama <select name="finish"></select></label>
         <label>Rang <select name="color"></select></label>
         <label>Proyom eni, mm <input name="w" type="number" required min="300" max="4000" value="900"></label>
@@ -162,7 +162,6 @@
       <label class="chk"><input type="checkbox" name="glass"> Oynali (ДО)</label>
       <label class="chk"><input type="checkbox" name="dobor" checked> Dobor (devor qalin bo'lsa)</label>
       <label class="chk"><input type="checkbox" name="install"> O'rnatish kerak</label>
-      <datalist id="nModels"></datalist>
     </fieldset>
     <fieldset><legend>Narx va to'lov</legend>
       <p class="small" id="newCalc"></p>
@@ -180,13 +179,21 @@
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/config.js?v=7"></script>
 <script src="js/catalog.js?v=7"></script>
-<script src="js/catalog-glass.js?v=1"></script>
+<script src="js/catalog-glass.js?v=2"></script>
+<script src="js/catalog-leaves.js?v=1"></script>
 <script src="js/store.js?v=8"></script>
-<script src="js/door.js?v=11"></script>
-<script src="js/dashboard.js?v=10"></script>
+<script src="js/door-spec.js?v=1"></script>
+<script src="js/specs/E.js?v=2"></script>
+<script src="js/specs/P1.js?v=2"></script>
+<script src="js/specs/P2.js?v=2"></script>
+<script src="js/specs/S.js?v=2"></script>
+<script src="js/specs/H.js?v=2"></script>
+<script src="js/door-colors.js?v=2"></script>
+<script src="js/door.js?v=14"></script>
+<script src="js/dashboard.js?v=11"></script>
 <script src="js/backup.js?v=7"></script>
 <script src="js/theme.js?v=1"></script>
 <script src="js/crm.js?v=1"></script>
-<script src="js/admin.js?v=15"></script>
+<script src="js/admin.js?v=17"></script>
 </body>
 </html>

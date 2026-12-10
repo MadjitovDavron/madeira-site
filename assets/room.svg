@@ -56,8 +56,7 @@
   <!-- chap va o'ng bra: yorug' devorga tushadi -->
   <rect width="900" height="1240" fill="url(#glow)"/>
   <rect width="900" height="1240" fill="url(#glow)" transform="matrix(-1 0 0 1 900 0)"/>
-  <use xlink:href="#sconce" href="#sconce" x="0"/>
-  <use xlink:href="#sconce" href="#sconce" x="900"/>
+  <!-- bra (#sconce) chetlarda kesilib "[ ]" bo'lib ko'rinardi — olib tashlandi, faqat devordagi yorug' qoldi -->
   <!-- plintus -->
   <rect y="1212" width="900" height="28" fill="#fbf8f3"/>
   <rect y="1212" width="900" height="3" fill="#ffffff"/>

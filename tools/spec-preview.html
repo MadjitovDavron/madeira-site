@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>DOOR SPEC preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { margin: 0; background: #f2efe9; font: 12px system-ui, sans-serif; color: #222; }
+  .bar { padding: 6px 10px; background: #2b2420; color: #eee; font-size: 12px; }
+  .bar a { color: #f0c96a; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; }
+  .cell { background: #fff; border: 1px solid #ddd; padding: 6px; border-radius: 4px; }
+  .cell h3 { margin: 0 0 4px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+  .cell h3 small { font-weight: 400; color: #777; }
+  .cell h3 .no { color: #c0392b; }
+  .row { display: flex; gap: 6px; align-items: flex-start; }
+  .col { position: relative; line-height: 0; }
+  .col span { position: absolute; left: 2px; top: 2px; font-size: 10px; line-height: 1; background: rgba(255,255,255,.75); padding: 1px 3px; border-radius: 2px; }
+  canvas, svg { display: block; }
+  .ov svg { position: absolute; left: 0; top: 0; opacity: .55; }
+  #three { display: block; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="grid" id="grid"></div>
+<script>
+// ?models=E001,E002 | ?col=E&from=0&n=16 — 2D: foto (o'lchov to'ri bilan) | spec SVG | ustma-ust
+// &color=oq (rangni almashtirish) &glass=0|1 &h=380 (katak balandligi) &ov=0 (ustma-ustsiz) &grid=0
+// ?mode=3d&m=CODE (yoki &models=A,B) — faqat polotno 3D (to'g'ridan, 3/4 burchakdan va orqadan)
+const Q = new URLSearchParams(location.search), Z = Date.now();
+const JS = ['config.js', 'catalog.js', 'catalog-glass.js', 'door-colors.js', 'door-spec.js', 'specs/E.js', 'specs/P1.js', 'specs/P2.js', 'specs/S.js', 'specs/H.js'];
+(async () => {
+  await Promise.all(JS.map(f => new Promise(res => { const s = document.createElement('script'); s.async = false; s.src = '../js/' + f + '?z=' + Z; s.onload = s.onerror = res; document.head.append(s); })));
+  const M = window.MADEIRA_MODELS || [];
+  let codes = (Q.get('models') || Q.get('m') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+  if (!codes.length) { const col = (Q.get('col') || 'E').toUpperCase(), from = +Q.get('from') || 0, n = +Q.get('n') || 16; codes = M.filter(m => m[1] === col).slice(from, from + n).map(m => m[0]); }
+  const colOf = c => (M.find(m => m[0] === c) || [c, c[0]])[1];
+  const done = Object.keys(window.DOOR_SPECS || {}).length;
+  document.getElementById('bar').innerHTML = `DOOR SPEC preview · ${codes.length} model · spec yozilgan: ${done}/${M.length} · rang: ${Q.get('color') || 'spec.c'} · oyna: ${Q.get('glass') == null ? 'model bo\'yicha' : Q.get('glass')}`;
+  if (Q.get('mode') === '3d') { const mod = await import('./spec-preview-3d.js?z=' + Z); await mod.run(codes, Q); document.title = 'ready'; return; }
+  const H = +Q.get('h') || 380, ov = Q.get('ov') !== '0', grid = Q.get('grid') !== '0';
+  const out = document.getElementById('grid');
+  const IMG = {};   // rasmlar parallel yuklanadi
+  await Promise.all(codes.map(code => { const im = new Image(); im.src = '../assets/doors-cut/' + encodeURIComponent(code) + '.webp?v=7'; IMG[code] = im; return im.decode().catch(() => { }); }));
+  for (const code of codes) {
+    const col = colOf(code), spec = DoorSpec.get(code), cell = document.createElement('div'); cell.className = 'cell';
+    const img = IMG[code];
+    const [x0, x1, y0] = DoorSpec.LEAF_BOX[col] || DoorSpec.LEAF_BOX.P;
+    const sw = img.naturalWidth * (x1 - x0), sh = img.naturalHeight * (1 - y0), w = Math.round(H * sw / sh) || 150;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = H;
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+    if (img.naturalWidth) g.drawImage(img, img.naturalWidth * x0, img.naturalHeight * y0, sw, sh - 1, 0, 0, w, H);
+    if (grid) {   // o'lchov to'ri: har 0.1 da chiziq, 0.5 da qalinroq
+      g.font = '9px sans-serif';
+      for (let i = 1; i < 10; i++) {
+        g.strokeStyle = i === 5 ? 'rgba(0,200,255,.85)' : 'rgba(0,200,255,.45)'; g.lineWidth = i === 5 ? 1 : 0.6;
+        g.beginPath(); g.moveTo(w * i / 10, 0); g.lineTo(w * i / 10, H); g.moveTo(0, H * i / 10); g.lineTo(w, H * i / 10); g.stroke();
+        g.fillStyle = '#0ff'; g.fillText('.' + i, 1, H * i / 10 - 1); g.fillText('.' + i, w * i / 10 + 1, 9);
+      }
+    }
+    const meta = spec ? `<small>c:${spec.c || '-'} a:${spec.a || '-'} · ${spec.items.length} el.</small>` : '<small class="no">spec yo\'q</small>';
+    cell.innerHTML = `<h3>${code} ${meta}</h3><div class="row"></div>`;
+    const row = cell.querySelector('.row');
+    const c1 = document.createElement('div'); c1.className = 'col'; c1.append(cv); c1.insertAdjacentHTML('beforeend', '<span>foto</span>'); row.append(c1);
+    if (spec) {
+      const o = { w, h: H, color: Q.get('color') || spec.c || 'yongoq', glass: Q.get('glass') == null ? (window.MADEIRA_GLASS ? MADEIRA_GLASS.has(code) || spec.items.some(i => i.t === 'glass') : undefined) : Q.get('glass') === '1' };
+      let svgS;
+      try { svgS = DoorSpec.svgDoc(spec, o); } catch (e) { svgS = `<div style="width:${w}px;color:red;line-height:1.3">XATO: ${e.message}</div>`; console.error(e); }
+      row.insertAdjacentHTML('beforeend', `<div class="col">${svgS}<span>spec 2D</span></div>`);
+      if (ov) { const c3 = document.createElement('div'); c3.className = 'col ov'; const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = H; cv2.getContext('2d').drawImage(cv, 0, 0); c3.append(cv2); c3.insertAdjacentHTML('beforeend', svgS.replace(/id="ds/g, 'id="ov').replace(/#ds/g, '#ov') + '<span>ustma-ust</span>'); row.append(c3); }
+    }
+    out.append(cell);
+  }
+  document.title = 'ready';
+})();
+</script>
+</body>
+</html>
